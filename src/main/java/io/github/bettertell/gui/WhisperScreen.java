@@ -495,7 +495,7 @@ public final class WhisperScreen extends Screen {
 		}
 
 		int scrollbarW = 8;
-		int areaW = innerW - scrollbarW - 6;
+		int areaW = innerW - scrollbarW - 9;
 		int bubbleMax = Math.max(60, (int) (areaW * 0.78));
 		int textMax = bubbleMax - 8;
 		long now = System.currentTimeMillis();

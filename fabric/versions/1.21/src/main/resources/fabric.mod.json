@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "bettertell",
+	"version": "${version}",
+	"name": "BetterTell",
+	"description": "Turns /tell, /msg and /w private messages into a Minecraft-style chat window with one conversation per player.",
+	"authors": ["matheusasturofc-del"],
+	"contact": {
+		"sources": "https://github.com/matheusasturofc-del/bettertell"
+	},
+	"license": "MIT",
+	"icon": "assets/bettertell/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["io.github.bettertell.BetterTellClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "${minecraft_dependency}",
+		"java": ">=${java_version}",
+		"fabric-api": "*"
+	}
+}

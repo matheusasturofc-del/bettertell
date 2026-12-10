@@ -4,7 +4,7 @@ plugins {
 }
 
 // ./gradlew buildAll  -> builds every Fabric and Paper version and copies the jars into
-// releases/fabric and releases/paper.
+// releases/fabric and releases/paper. Jars of an earlier version move to releases/old/<version>/.
 tasks.register('buildAll') {
 	group = 'build'
 	description = 'Builds BetterTell for every version and copies the jars into releases/.'
@@ -16,6 +16,15 @@ tasks.register('buildAll') {
 		sides.each { side ->
 			def out = layout.projectDirectory.dir("releases/${side}").asFile
 			out.mkdirs()
+			// Jars of an earlier BetterTell version are kept in releases/old/<version>/<side>/.
+			out.listFiles().findAll { it.name.endsWith('.jar') }.each { jar ->
+				def m = jar.name =~ /^bettertell-${side}-(.+?)\+mc.+\.jar$/
+				if (m.matches() && m.group(1) != rootProject.mod_version) {
+					def keep = layout.projectDirectory.dir("releases/old/${m.group(1)}/${side}").asFile
+					keep.mkdirs()
+					java.nio.file.Files.copy(jar.toPath(), new File(keep, jar.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+				}
+			}
 			project.delete(project.fileTree(out) { include '*.jar' })
 			subprojects.findAll { it.name.startsWith("${side}-") }.each { p ->
 				project.copy {

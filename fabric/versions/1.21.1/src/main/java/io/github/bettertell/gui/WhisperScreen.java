@@ -37,6 +37,9 @@ public final class WhisperScreen extends Screen implements WidgetHost {
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		// Up to 1.21.5 Screen.render draws the blurred background itself, which would cover the
+		// window: draw it first here, and skip it inside super.render (see renderBackground below).
+		super.renderBackground(g, mouseX, mouseY, partialTick);
 		view.render(new CanvasImpl(g, font), mouseX, mouseY);
 		super.render(g, mouseX, mouseY, partialTick);
 		view.renderOverlay(new CanvasImpl(g, font), mouseX, mouseY);
@@ -102,5 +105,10 @@ public final class WhisperScreen extends Screen implements WidgetHost {
 		button.setPosition(x, y);
 		button.setTooltip(tooltip);
 		return addRenderableWidget(button);
+	}
+
+	@Override
+	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		// Already drawn at the start of render().
 	}
 }

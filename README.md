@@ -9,9 +9,19 @@ Vem em duas formas, escolha uma (ou use as duas):
 | Onde instala | No jogo de cada jogador (mod client-side) | Só no servidor (plugin) |
 | Os jogadores precisam instalar algo? | Sim, o mod e o Fabric API | **Não**, funciona no Minecraft vanilla |
 | Funciona em qualquer servidor | Sim, até sem plugins | Só no servidor que tiver o plugin |
-| Janela | Janela própria no estilo do inventário | Diálogo do jogo (1.21.11+) ou livro (1.21.1) |
+| Janela | Janela própria no estilo do inventário | Diálogo do jogo (1.21.7+) ou livro (1.21 a 1.21.6) |
 
-**Versões:** 1.21.1, 1.21.11, 26.3 e 26.4 nas duas formas. Os `.jar` prontos ficam em [`releases/`](releases/).
+**Versões do Minecraft:**
+
+| | Fabric | Paper |
+| --- | --- | --- |
+| 1.21, 1.21.1 | ✔ | ✔ |
+| 1.21.2 | ✔ | (o Paper não lançou essa versão) |
+| 1.21.3 a 1.21.11 | ✔ | ✔ |
+| 26.1 | ✔ | (o Paper não lançou essa versão) |
+| 26.1.1, 26.1.2, 26.2, 26.3, 26.4 | ✔ | ✔ |
+
+Os `.jar` prontos ficam em [`releases/`](releases/), um para cada versão do Minecraft. As versões antigas do BetterTell (1.0.0 a 1.3.0) continuam em [`releases/old/`](releases/old/).
 
 ---
 
@@ -77,7 +87,7 @@ Vem em duas formas, escolha uma (ou use as duas):
 ### Instalação
 
 1. Instale o [Fabric Loader](https://fabricmc.net/use/) da sua versão.
-2. Coloque na pasta `mods` o [Fabric API](https://modrinth.com/mod/fabric-api) e o `bettertell-fabric-1.3.0+mc<versão>.jar` de `releases/fabric/`.
+2. Coloque na pasta `mods` o [Fabric API](https://modrinth.com/mod/fabric-api) e o `bettertell-fabric-1.4.0+mc<versão>.jar` de `releases/fabric/`.
 3. Java 25 para 26.x, Java 21 para 1.21.x (o launcher oficial já usa o certo).
 
 ### Configuração
@@ -124,8 +134,8 @@ Instale só no servidor. **Nenhum jogador precisa instalar nada**: a janela é m
 ### O que ele faz
 
 - Guarda os sussurros de `/tell`, `/msg`, `/w` e `/whisper` de cada jogador, separados por conversa.
-- **1.21.11, 26.3 e 26.4**: abre um diálogo do jogo com a lista de conversas (com não lidas), os jogadores do servidor (botões **+ Nome**, com **◀ Anterior** / **Próximo ▶** quando são muitos), um campo para começar conversa nova, e a conversa com as últimas mensagens, um campo de texto e os botões **Enviar**, **Atualizar** e **Voltar**.
-- **1.21.1** (ainda não tem diálogos): abre um livro com as conversas e uma página com os jogadores do servidor; os nomes são clicáveis e o botão **[Responder]** já escreve o `/tell <jogador> ` no chat.
+- **1.21.7 em diante**: abre um diálogo do jogo com a lista de conversas (com não lidas), os jogadores do servidor (botões **+ Nome**, com **◀ Anterior** / **Próximo ▶** quando são muitos), um campo para começar conversa nova, e a conversa com as últimas mensagens, um campo de texto e os botões **Enviar**, **Atualizar** e **Voltar**.
+- **1.21 a 1.21.6** (o Paper ainda não tinha diálogos): abre um livro com as conversas e uma página com os jogadores do servidor; os nomes são clicáveis e o botão **[Responder]** já escreve o `/tell <jogador> ` no chat.
 - **Histórico salvo** em `plugins/BetterTell/history/`: conversas, fixadas, silenciadas e bloqueios continuam depois de reiniciar o servidor.
 - **Correio para quem está offline**: a mensagem fica marcada **✉ Na caixa de correio** e é entregue quando o jogador entrar ("Você recebeu 1 mensagem enquanto estava fora. [Abrir conversa]"); quem mandou recebe o aviso de entrega.
 - **Busca** nas mensagens de todas as conversas (campo **Buscar nas mensagens** na lista, ou `/bt buscar <texto>`).
@@ -157,10 +167,10 @@ Se um jogador tiver também o mod Fabric, o `/bettertell` abre a janela do mod; 
 
 ### Instalação
 
-1. Coloque o `bettertell-paper-1.3.0+mc<versão>.jar` de `releases/paper/` na pasta `plugins` do servidor Paper (ou fork, como Purpur).
+1. Coloque o `bettertell-paper-1.4.0+mc<versão>.jar` de `releases/paper/` na pasta `plugins` do servidor Paper (ou fork, como Purpur).
 2. Reinicie o servidor.
 
-A versão 26.4 foi feita com a API do Paper 26.4, que ainda está em **alpha**.
+As versões 26.1.1 e 26.4 foram feitas com a API do Paper dessas versões, que ainda está em **alpha**.
 
 ### Configuração (`plugins/BetterTell/config.yml`)
 
@@ -181,10 +191,10 @@ A versão 26.4 foi feita com a API do Paper 26.4, que ainda está em **alpha**.
 fabric/common/          código compartilhado do mod (detecção, conversas, janela, idiomas)
 fabric/versions/<mc>/   o que muda em cada versão do Minecraft
 paper/common/           código compartilhado do plugin
-paper/ui/dialog/        janela com diálogos (1.21.11+)
-paper/ui/book/          janela com livro (1.21.1)
+paper/ui/dialog/        janela com diálogos (1.21.7+)
+paper/ui/book/          janela com livro (1.21 a 1.21.6)
 paper/versions/<mc>/    versão da API do Paper e qual janela usar
-releases/               os .jar prontos
+releases/               os .jar prontos (releases/old/: versões antigas)
 ```
 
 ## Compilar
@@ -201,18 +211,18 @@ Para publicar no Modrinth, veja o passo a passo em [`docs/modrinth.md`](docs/mod
 
 ## English
 
-BetterTell turns `/tell`, `/msg` and `/w` whispers into a chat window with one conversation per player. It comes in two forms, for Minecraft 1.21.1, 1.21.11, 26.3 and 26.4:
+BetterTell turns `/tell`, `/msg` and `/w` whispers into a chat window with one conversation per player. It comes in two forms, for Minecraft 1.21 to 1.21.11 and 26.1 to 26.4 (Paper: every version Paper released, so not 1.21.2 or 26.1):
 
 - **Fabric** (`fabric/`): a client-side mod with its own Minecraft-style window. Press **U** or run `/bettertell [player]`. A strip at the top lists the players on the server: click one to chat. History is saved per server; search conversations; pin, mute or block players from the **⋯** menu; links are clickable and right-click copies a message; an unread counter shows on screen; day separators; light, dark and ocean themes and 8 bubble colors. Messages the server refuses are marked **✘ Not delivered** in red. It works on any server and recognizes common plugin whisper formats.
-- **Paper** (`paper/`): a server plugin. **Players install nothing.** Run `/bettertell`, `/bt` or `/dm` to open an in-game dialog (1.21.11+) or a book (1.21.1) with your conversations. Saved history, search (`/bt search <text>`), pin, mute and block (`/bt pin|mute|block|unblock <player>`, `/bt blocked`), mail for offline players delivered when they join, an unread boss bar, clickable links and click-to-copy, day separators and a color for your own messages (`/bt color`). Language: `/bt lang <auto|en|pt|es>`.
+- **Paper** (`paper/`): a server plugin. **Players install nothing.** Run `/bettertell`, `/bt` or `/dm` to open an in-game dialog (1.21.7+) or a book (1.21 to 1.21.6) with your conversations. Saved history, search (`/bt search <text>`), pin, mute and block (`/bt pin|mute|block|unblock <player>`, `/bt blocked`), mail for offline players delivered when they join, an unread boss bar, clickable links and click-to-copy, day separators and a color for your own messages (`/bt color`). Language: `/bt lang <auto|en|pt|es>`.
 
-Both follow the player's language and can be switched between English, Portuguese and Spanish. Prebuilt jars are in `releases/`. Build everything with `./gradlew buildAll` (JDK 25).
+Both follow the player's language and can be switched between English, Portuguese and Spanish. Prebuilt jars are in `releases/`; older BetterTell versions are in `releases/old/`. Build everything with `./gradlew buildAll` (JDK 25).
 
 ## Español
 
-BetterTell convierte los susurros de `/tell`, `/msg` y `/w` en una ventana de chat con una conversación por jugador. Viene en dos formas, para Minecraft 1.21.1, 1.21.11, 26.3 y 26.4:
+BetterTell convierte los susurros de `/tell`, `/msg` y `/w` en una ventana de chat con una conversación por jugador. Viene en dos formas, para Minecraft 1.21 a 1.21.11 y 26.1 a 26.4 (Paper: todas las versiones que Paper lanzó, o sea, sin 1.21.2 ni 26.1):
 
 - **Fabric** (`fabric/`): un mod solo para el cliente, con su propia ventana al estilo de Minecraft. Pulsa **U** o usa `/bettertell [jugador]`. Arriba hay una fila con los jugadores del servidor: haz clic en uno para chatear. Historial guardado por servidor, búsqueda, fijar, silenciar o bloquear desde el menú **⋯**, enlaces clicables y clic derecho para copiar, contador de no leídos en pantalla, separadores de día, temas claro, oscuro y océano y 8 colores de burbuja. Los mensajes que el servidor rechaza quedan en rojo como **✘ No entregado**. Funciona en cualquier servidor.
-- **Paper** (`paper/`): un plugin de servidor. **Los jugadores no instalan nada.** Usa `/bettertell`, `/bt` o `/dm` para abrir un diálogo del juego (1.21.11+) o un libro (1.21.1) con tus conversaciones. Historial guardado, búsqueda (`/bt search <texto>`), fijar, silenciar y bloquear (`/bt pin|mute|block|unblock <jugador>`, `/bt blocked`), correo para jugadores desconectados que llega cuando entran, barra de jefe con los no leídos, enlaces clicables y clic para copiar, separadores de día y color para tus mensajes (`/bt color`). Idioma: `/bt lang <auto|en|pt|es>`.
+- **Paper** (`paper/`): un plugin de servidor. **Los jugadores no instalan nada.** Usa `/bettertell`, `/bt` o `/dm` para abrir un diálogo del juego (1.21.7+) o un libro (1.21 a 1.21.6) con tus conversaciones. Historial guardado, búsqueda (`/bt search <texto>`), fijar, silenciar y bloquear (`/bt pin|mute|block|unblock <jugador>`, `/bt blocked`), correo para jugadores desconectados que llega cuando entran, barra de jefe con los no leídos, enlaces clicables y clic para copiar, separadores de día y color para tus mensajes (`/bt color`). Idioma: `/bt lang <auto|en|pt|es>`.
 
-Los dos siguen el idioma del jugador y se pueden cambiar entre inglés, portugués y español. Los `.jar` listos están en `releases/`. Para compilar todo: `./gradlew buildAll` (JDK 25).
+Los dos siguen el idioma del jugador y se pueden cambiar entre inglés, portugués y español. Los `.jar` listos están en `releases/`; las versiones anteriores de BetterTell, en `releases/old/`. Para compilar todo: `./gradlew buildAll` (JDK 25).

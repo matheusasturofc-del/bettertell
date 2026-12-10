@@ -44,25 +44,55 @@ Suba estas imagens da pasta `docs/` (marque a primeira como **Featured**):
 
 ## 4. Versões (Versions → Create version)
 
-Crie uma versão para cada `.jar` da pasta `releases/`. Os 8 da versão 1.3.0:
+Crie uma versão para cada `.jar` da pasta `releases/`. Os 34 da versão 1.4.0 (18 Fabric e 16 Paper; o Paper não tem 1.21.2 nem 26.1):
 
 | Arquivo | Version number | Version title | Loaders | Game versions | Dependência |
 | --- | --- | --- | --- | --- | --- |
-| `releases/fabric/bettertell-fabric-1.3.0+mc26.4.jar` | `1.3.0+fabric-26.4` | BetterTell 1.3.0 (Fabric 26.4) | Fabric | 26.4 | Fabric API (required) |
-| `releases/fabric/bettertell-fabric-1.3.0+mc26.3.jar` | `1.3.0+fabric-26.3` | BetterTell 1.3.0 (Fabric 26.3) | Fabric | 26.3 | Fabric API (required) |
-| `releases/fabric/bettertell-fabric-1.3.0+mc1.21.11.jar` | `1.3.0+fabric-1.21.11` | BetterTell 1.3.0 (Fabric 1.21.11) | Fabric | 1.21.11 | Fabric API (required) |
-| `releases/fabric/bettertell-fabric-1.3.0+mc1.21.1.jar` | `1.3.0+fabric-1.21.1` | BetterTell 1.3.0 (Fabric 1.21.1) | Fabric | 1.21.1 | Fabric API (required) |
-| `releases/paper/bettertell-paper-1.3.0+mc26.4.jar` | `1.3.0+paper-26.4` | BetterTell 1.3.0 (Paper 26.4) | Paper, Purpur | 26.4 | nenhuma |
-| `releases/paper/bettertell-paper-1.3.0+mc26.3.jar` | `1.3.0+paper-26.3` | BetterTell 1.3.0 (Paper 26.3) | Paper, Purpur | 26.3 | nenhuma |
-| `releases/paper/bettertell-paper-1.3.0+mc1.21.11.jar` | `1.3.0+paper-1.21.11` | BetterTell 1.3.0 (Paper 1.21.11) | Paper, Purpur | 1.21.11 | nenhuma |
-| `releases/paper/bettertell-paper-1.3.0+mc1.21.1.jar` | `1.3.0+paper-1.21.1` | BetterTell 1.3.0 (Paper 1.21.1) | Paper, Purpur | 1.21.1 | nenhuma |
+| `releases/fabric/bettertell-fabric-1.4.0+mc26.4.jar` | `1.4.0+fabric-26.4` | BetterTell 1.4.0 (Fabric 26.4) | Fabric | 26.4 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc26.3.jar` | `1.4.0+fabric-26.3` | BetterTell 1.4.0 (Fabric 26.3) | Fabric | 26.3 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc26.2.jar` | `1.4.0+fabric-26.2` | BetterTell 1.4.0 (Fabric 26.2) | Fabric | 26.2 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc26.1.2.jar` | `1.4.0+fabric-26.1.2` | BetterTell 1.4.0 (Fabric 26.1.2) | Fabric | 26.1.2 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc26.1.1.jar` | `1.4.0+fabric-26.1.1` | BetterTell 1.4.0 (Fabric 26.1.1) | Fabric | 26.1.1 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc26.1.jar` | `1.4.0+fabric-26.1` | BetterTell 1.4.0 (Fabric 26.1) | Fabric | 26.1 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.11.jar` | `1.4.0+fabric-1.21.11` | BetterTell 1.4.0 (Fabric 1.21.11) | Fabric | 1.21.11 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.10.jar` | `1.4.0+fabric-1.21.10` | BetterTell 1.4.0 (Fabric 1.21.10) | Fabric | 1.21.10 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.9.jar` | `1.4.0+fabric-1.21.9` | BetterTell 1.4.0 (Fabric 1.21.9) | Fabric | 1.21.9 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.8.jar` | `1.4.0+fabric-1.21.8` | BetterTell 1.4.0 (Fabric 1.21.8) | Fabric | 1.21.8 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.7.jar` | `1.4.0+fabric-1.21.7` | BetterTell 1.4.0 (Fabric 1.21.7) | Fabric | 1.21.7 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.6.jar` | `1.4.0+fabric-1.21.6` | BetterTell 1.4.0 (Fabric 1.21.6) | Fabric | 1.21.6 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.5.jar` | `1.4.0+fabric-1.21.5` | BetterTell 1.4.0 (Fabric 1.21.5) | Fabric | 1.21.5 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.4.jar` | `1.4.0+fabric-1.21.4` | BetterTell 1.4.0 (Fabric 1.21.4) | Fabric | 1.21.4 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.3.jar` | `1.4.0+fabric-1.21.3` | BetterTell 1.4.0 (Fabric 1.21.3) | Fabric | 1.21.3 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.2.jar` | `1.4.0+fabric-1.21.2` | BetterTell 1.4.0 (Fabric 1.21.2) | Fabric | 1.21.2 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.1.jar` | `1.4.0+fabric-1.21.1` | BetterTell 1.4.0 (Fabric 1.21.1) | Fabric | 1.21.1 | Fabric API (required) |
+| `releases/fabric/bettertell-fabric-1.4.0+mc1.21.jar` | `1.4.0+fabric-1.21` | BetterTell 1.4.0 (Fabric 1.21) | Fabric | 1.21 | Fabric API (required) |
+| `releases/paper/bettertell-paper-1.4.0+mc26.4.jar` | `1.4.0+paper-26.4` | BetterTell 1.4.0 (Paper 26.4) | Paper, Purpur | 26.4 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc26.3.jar` | `1.4.0+paper-26.3` | BetterTell 1.4.0 (Paper 26.3) | Paper, Purpur | 26.3 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc26.2.jar` | `1.4.0+paper-26.2` | BetterTell 1.4.0 (Paper 26.2) | Paper, Purpur | 26.2 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc26.1.2.jar` | `1.4.0+paper-26.1.2` | BetterTell 1.4.0 (Paper 26.1.2) | Paper, Purpur | 26.1.2 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc26.1.1.jar` | `1.4.0+paper-26.1.1` | BetterTell 1.4.0 (Paper 26.1.1) | Paper, Purpur | 26.1.1 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.11.jar` | `1.4.0+paper-1.21.11` | BetterTell 1.4.0 (Paper 1.21.11) | Paper, Purpur | 1.21.11 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.10.jar` | `1.4.0+paper-1.21.10` | BetterTell 1.4.0 (Paper 1.21.10) | Paper, Purpur | 1.21.10 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.9.jar` | `1.4.0+paper-1.21.9` | BetterTell 1.4.0 (Paper 1.21.9) | Paper, Purpur | 1.21.9 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.8.jar` | `1.4.0+paper-1.21.8` | BetterTell 1.4.0 (Paper 1.21.8) | Paper, Purpur | 1.21.8 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.7.jar` | `1.4.0+paper-1.21.7` | BetterTell 1.4.0 (Paper 1.21.7) | Paper, Purpur | 1.21.7 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.6.jar` | `1.4.0+paper-1.21.6` | BetterTell 1.4.0 (Paper 1.21.6) | Paper, Purpur | 1.21.6 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.5.jar` | `1.4.0+paper-1.21.5` | BetterTell 1.4.0 (Paper 1.21.5) | Paper, Purpur | 1.21.5 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.4.jar` | `1.4.0+paper-1.21.4` | BetterTell 1.4.0 (Paper 1.21.4) | Paper, Purpur | 1.21.4 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.3.jar` | `1.4.0+paper-1.21.3` | BetterTell 1.4.0 (Paper 1.21.3) | Paper, Purpur | 1.21.3 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.1.jar` | `1.4.0+paper-1.21.1` | BetterTell 1.4.0 (Paper 1.21.1) | Paper, Purpur | 1.21.1 | nenhuma |
+| `releases/paper/bettertell-paper-1.4.0+mc1.21.jar` | `1.4.0+paper-1.21` | BetterTell 1.4.0 (Paper 1.21) | Paper, Purpur | 1.21 | nenhuma |
 
-- **Release channel**: `Release`. Para a 26.4 do Paper, que usa a API ainda em alpha, `Beta` é mais honesto.
+- **Release channel**: `Release`. Para o Paper 26.1.1 e 26.4, que usam a API ainda em alpha, `Beta` é mais honesto.
 - **Dependência Fabric API**: em *Dependencies*, procure "Fabric API", tipo **Required**, sem escolher versão.
 - O Modrinth costuma preencher loader e versão do jogo sozinho ao ler o `.jar`; confira antes de publicar.
 - **Changelog** (pode colar o mesmo em todas):
 
 ```markdown
+- New Minecraft versions: 1.21, 1.21.2 to 1.21.10, 26.1, 26.1.1, 26.1.2 and 26.2
+- Fabric 1.21 to 1.21.5: the window is no longer covered by the blurred background
+- Fabric 26.x: right-click to copy a message now works; clicking a link opens it
+- Search scrolls to the message found
 - Conversations are saved and come back after restarting
 - Search messages
 - Pin conversations to the top
@@ -94,7 +124,7 @@ It comes in two forms. Pick one, or use both:
 | Works on any server | Yes, even without plugins | Only on servers that have the plugin |
 | Window | Its own inventory-style window | The game's dialog screen (1.21.11+) or a book (1.21.1) |
 
-Supported versions: **1.21.1, 1.21.11, 26.3 and 26.4**, for both.
+Supported versions: **1.21 to 1.21.11 and 26.1 to 26.4** (the Paper plugin covers every version Paper released: all of these except 1.21.2 and 26.1).
 
 ## Fabric mod
 
@@ -141,4 +171,4 @@ Com descrição, ícone, galeria e pelo menos uma versão, clique em **Submit fo
 
 ## Próximas atualizações
 
-A cada nova versão do BetterTell: rode `./gradlew buildAll`, e no Modrinth crie uma versão nova para cada `.jar` de `releases/`, trocando o número (ex.: `1.4.0+fabric-26.4`).
+A cada nova versão do BetterTell: rode `./gradlew buildAll`, e no Modrinth crie uma versão nova para cada `.jar` de `releases/`, trocando o número (ex.: `1.5.0+fabric-26.4`). As versões antigas ficam em `releases/old/` se precisar subir alguma.

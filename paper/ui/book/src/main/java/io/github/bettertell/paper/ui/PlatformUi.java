@@ -66,7 +66,7 @@ public final class PlatformUi implements MessageUi {
 				.hoverEvent(HoverEvent.showText(m.get(player, online ? "list.online-tooltip" : "list.offline-tooltip"))));
 		}
 		Component footer = Component.text()
-			.append(m.get(player, conversations.isEmpty() ? "list.empty" : "book.new-hint").colorIfAbsent(NamedTextColor.DARK_GRAY))
+			.append(m.get(player, "book.new-hint").colorIfAbsent(NamedTextColor.DARK_GRAY))
 			.append(Component.newline())
 			.append(m.get(player, "book.search-hint").colorIfAbsent(NamedTextColor.DARK_GRAY))
 			.build();

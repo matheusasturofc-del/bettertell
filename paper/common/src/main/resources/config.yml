@@ -15,6 +15,18 @@ notify:
   action-bar: true
   # A clickable "[Open conversation]" line under the whisper in chat.
   chat-button: true
+  # A boss bar at the top of the screen while a player has unread messages.
+  unread-bossbar: true
 
-# How many messages to keep per conversation (in memory, cleared on restart).
+# How many messages to keep per conversation.
 history-size: 100
+
+history:
+  # Keep conversations, pins, mutes and blocks across restarts (plugins/BetterTell/history/).
+  save: true
+
+# Messages to a player who is offline are kept and delivered when they join.
+offline-messages:
+  enabled: true
+  # The most messages one player can have waiting.
+  max-per-player: 50

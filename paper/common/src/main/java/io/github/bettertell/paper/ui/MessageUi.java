@@ -17,6 +17,12 @@ public interface MessageUi {
 
 	void openConversation(Player player, Conversation conversation);
 
+	/** Messages that contain the text, newest first; each opens its conversation. */
+	void openSearch(Player player, String query);
+
+	/** The players you blocked, to unblock them. */
+	void openBlocked(Player player);
+
 	/** Players the viewer can see on the server, without the viewer, sorted by name. */
 	static List<Player> onlinePlayers(Player viewer) {
 		List<Player> list = new ArrayList<>();

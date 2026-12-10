@@ -12,6 +12,8 @@ public final class Conversation {
 	private final List<ChatMessage> messages = new ArrayList<>();
 	private int unread;
 	private long lastActivity;
+	private boolean pinned;
+	private boolean muted;
 
 	public Conversation(String playerName) {
 		this.playerName = playerName;
@@ -40,7 +42,56 @@ public final class Conversation {
 	}
 
 	public void markRead() {
-		unread = 0;
+		if (unread > 0) {
+			unread = 0;
+			ConversationManager.get().markDirty();
+		}
+	}
+
+	/** Pinned conversations stay at the top of the list. */
+	public boolean pinned() {
+		return pinned;
+	}
+
+	public void setPinned(boolean pinned) {
+		this.pinned = pinned;
+		ConversationManager.get().markDirty();
+	}
+
+	/** A muted conversation still records messages, but without toasts or sounds. */
+	public boolean muted() {
+		return muted;
+	}
+
+	public void setMuted(boolean muted) {
+		this.muted = muted;
+		ConversationManager.get().markDirty();
+	}
+
+	/** Whether the player's name or any message contains the text (case and accents ignored). */
+	public boolean matches(String query) {
+		if (Search.contains(playerName, query)) {
+			return true;
+		}
+		for (ChatMessage message : messages) {
+			if (Search.contains(message.text, query)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Restores a conversation read from the history file. */
+	void restore(List<ChatMessage> saved, int unread, long lastActivity, boolean pinned, boolean muted) {
+		messages.clear();
+		messages.addAll(saved);
+		while (messages.size() > MAX_MESSAGES) {
+			messages.remove(0);
+		}
+		this.unread = unread;
+		this.lastActivity = lastActivity;
+		this.pinned = pinned;
+		this.muted = muted;
 	}
 
 	void addIncoming(String text, boolean countUnread) {
@@ -58,6 +109,7 @@ public final class Conversation {
 				message.confirmed = true;
 				message.text = text;
 				lastActivity = now;
+				ConversationManager.get().markDirty();
 				return;
 			}
 		}
@@ -84,16 +136,12 @@ public final class Conversation {
 		return null;
 	}
 
-	public void clear() {
-		messages.clear();
-		unread = 0;
-	}
-
 	private void add(ChatMessage message) {
 		messages.add(message);
 		if (messages.size() > MAX_MESSAGES) {
 			messages.remove(0);
 		}
 		lastActivity = message.timestamp;
+		ConversationManager.get().markDirty();
 	}
 }

@@ -2,7 +2,9 @@ package io.github.bettertell.gui;
 
 import io.github.bettertell.BetterTellConfig;
 
-/** The window's colours. The light theme is the classic inventory grey; the dark one is for night owls. */
+import java.util.List;
+
+/** The window's colours: the classic inventory grey, a dark one and a deep blue one. */
 public record Theme(
 	int panel, int panelLight, int panelShadow, int outline,
 	int slot, int slotShadow, int slotLight, int label, int labelMuted,
@@ -27,11 +29,31 @@ public record Theme(
 		0xFF141416, 0xFF5A5A5F, 0xFFDDDDDD, 0xFFF0F0F0, 0xFF8A8A8A,
 		0xFF55FF55, 0xFF9A9A9A, 0xFF9A9A9A);
 
+	public static final Theme OCEAN = new Theme(
+		0xFF1B2A3A, 0xFF2E4A66, 0xFF0B141E, 0xFF000000,
+		0xFF132131, 0xFF07101A, 0xFF2A4560, 0xFFDDEEFF, 0xFF8FA9C2,
+		0xFF0A1622, 0xFF24405C, 0xFFA8D0F0, 0x40A8D0F0,
+		0xFF24405C, 0xFF35597D, 0xFFFFFFFF,
+		0xFF0E1C2A, 0xFF3D6080, 0xFFA8D0F0, 0xFFEAF4FF, 0xFF7F9AB5,
+		0xFF55FF88, 0xFF8FA9C2, 0xFF8FA9C2);
+
+	/** In the order the theme button goes through them. */
+	public static final List<String> NAMES = List.of("light", "dark", "ocean");
+
 	public static Theme current() {
-		return "dark".equals(BetterTellConfig.get().theme) ? DARK : LIGHT;
+		return switch (BetterTellConfig.get().theme) {
+			case "dark" -> DARK;
+			case "ocean" -> OCEAN;
+			default -> LIGHT;
+		};
 	}
 
-	public static boolean isDark() {
-		return "dark".equals(BetterTellConfig.get().theme);
+	public static String next(String name) {
+		return NAMES.get((NAMES.indexOf(name) + 1) % NAMES.size());
+	}
+
+	/** The light theme draws text boxes white, so their text needs no shadow. */
+	public boolean isLight() {
+		return this == LIGHT;
 	}
 }

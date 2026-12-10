@@ -9,13 +9,17 @@ import java.util.List;
 /** Per-player choices, stored on the player itself so they survive restarts. */
 public final class PlayerSettings {
 	public static final List<String> LANGUAGES = List.of("auto", "en", "pt", "es");
+	/** Colours a player can pick for their own messages (Adventure colour names). */
+	public static final List<String> COLORS = List.of("green", "aqua", "blue", "light_purple", "gold", "red", "yellow");
 
 	private final NamespacedKey languageKey;
 	private final NamespacedKey alertsKey;
+	private final NamespacedKey colorKey;
 
 	public PlayerSettings(BetterTellPlugin plugin) {
 		this.languageKey = new NamespacedKey(plugin, "language");
 		this.alertsKey = new NamespacedKey(plugin, "alerts");
+		this.colorKey = new NamespacedKey(plugin, "color");
 	}
 
 	public String language(Player player) {
@@ -34,5 +38,18 @@ public final class PlayerSettings {
 
 	public void setAlerts(Player player, boolean on) {
 		player.getPersistentDataContainer().set(alertsKey, PersistentDataType.BYTE, (byte) (on ? 1 : 0));
+	}
+
+	public String color(Player player) {
+		String value = player.getPersistentDataContainer().get(colorKey, PersistentDataType.STRING);
+		return value != null && COLORS.contains(value) ? value : "green";
+	}
+
+	public void setColor(Player player, String color) {
+		player.getPersistentDataContainer().set(colorKey, PersistentDataType.STRING, color);
+	}
+
+	public String nextColor(Player player) {
+		return COLORS.get((COLORS.indexOf(color(player)) + 1) % COLORS.size());
 	}
 }

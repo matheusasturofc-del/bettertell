@@ -26,6 +26,11 @@ public interface Platform {
 
 	void playMessageSound();
 
+	/** Asks before opening a link in the browser, like links in the chat. */
+	void openLink(String url);
+
+	void copyToClipboard(String text);
+
 	static Platform get() {
 		return Holder.instance;
 	}

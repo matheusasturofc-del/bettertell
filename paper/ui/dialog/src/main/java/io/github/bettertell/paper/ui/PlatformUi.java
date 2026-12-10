@@ -2,6 +2,8 @@ package io.github.bettertell.paper.ui;
 
 import io.github.bettertell.paper.BetterTellPlugin;
 import io.github.bettertell.paper.Conversation;
+import io.github.bettertell.paper.ConversationStore;
+import io.github.bettertell.paper.MessageFormat;
 import io.github.bettertell.paper.Messages;
 import io.github.bettertell.paper.PlayerSettings;
 import io.papermc.paper.dialog.Dialog;
@@ -15,15 +17,15 @@ import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 
 import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 /** The window as native Minecraft dialogs (1.21.6 and newer): nothing to install on the client. */
@@ -33,8 +35,7 @@ public final class PlatformUi implements MessageUi {
 	private static final int MAX_CONVERSATION_BUTTONS = 20;
 	private static final int SHOWN_MESSAGES = 12;
 	private static final int PEOPLE_PER_PAGE = 8;
-	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
-	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+	private static final int SEARCH_RESULTS = 20;
 	private static final ClickCallback.Options CALLBACK_OPTIONS = ClickCallback.Options.builder()
 		.uses(1)
 		.lifetime(Duration.ofMinutes(30))
@@ -54,7 +55,8 @@ public final class PlatformUi implements MessageUi {
 	/** @param peoplePage page of the "players on the server" row */
 	private void openList(Player player, int peoplePage) {
 		Messages m = plugin.messages();
-		List<Conversation> conversations = plugin.store().list(player.getUniqueId());
+		ConversationStore store = plugin.store();
+		List<Conversation> conversations = store.list(player.getUniqueId());
 		List<Conversation> shown = conversations.subList(0, Math.min(MAX_CONVERSATION_BUTTONS, conversations.size()));
 
 		// Players on the server that are not in the list yet, a page at a time
@@ -69,14 +71,11 @@ public final class PlatformUi implements MessageUi {
 
 		List<ActionButton> buttons = new ArrayList<>();
 		for (Conversation conversation : shown) {
-			boolean online = Bukkit.getPlayer(conversation.otherId()) != null;
-			Component label = conversation.unread() > 0
-				? m.get(player, "list.unread", Messages.text("player", conversation.otherName()), Messages.text("count", String.valueOf(conversation.unread())))
-				: Component.text(conversation.otherName());
-			buttons.add(ActionButton.builder(label)
+			boolean online = plugin.isOnline(conversation);
+			buttons.add(ActionButton.builder(conversationLabel(player, conversation))
 				.tooltip(m.get(player, online ? "list.online-tooltip" : "list.offline-tooltip"))
 				.width(150)
-				.action(callback((response, p) -> plugin.ui().openConversation(p, conversation)))
+				.action(callback((response, p) -> openConversation(p, conversation)))
 				.build());
 		}
 		for (Player person : people.subList(page * PEOPLE_PER_PAGE, Math.min(people.size(), (page + 1) * PEOPLE_PER_PAGE))) {
@@ -86,7 +85,7 @@ public final class PlatformUi implements MessageUi {
 				.width(150)
 				.action(callback((response, p) -> {
 					if (!plugin.openConversation(p, personName)) {
-						p.sendMessage(plugin.messages().get(p, "error.offline", Messages.text("player", personName)));
+						p.sendMessage(plugin.messages().get(p, "error.unknown-offline", Messages.text("player", personName)));
 						openList(p, page);
 					}
 				}))
@@ -109,9 +108,21 @@ public final class PlatformUi implements MessageUi {
 				String name = response.getText("new");
 				if (name == null || name.isBlank() || !plugin.openConversation(p, name.strip())) {
 					if (name != null && !name.isBlank()) {
-						p.sendMessage(plugin.messages().get(p, "error.offline", Messages.text("player", name.strip())));
+						p.sendMessage(plugin.messages().get(p, "error.unknown-offline", Messages.text("player", name.strip())));
 					}
 					openList(p, page);
+				}
+			}))
+			.build());
+		buttons.add(ActionButton.builder(Component.text(m.raw(player, "list.search")))
+			.tooltip(Component.text(m.raw(player, "list.search-tooltip")))
+			.width(150)
+			.action(callback((response, p) -> {
+				String query = response.getText("search");
+				if (query == null || query.isBlank()) {
+					openList(p, page);
+				} else {
+					openSearch(p, query.strip());
 				}
 			}))
 			.build());
@@ -133,6 +144,20 @@ public final class PlatformUi implements MessageUi {
 				openList(p, page);
 			}))
 			.build());
+		buttons.add(ActionButton.builder(m.get(player, "button.color",
+				Messages.component("color", m.colorName(player, plugin.settings().color(player)))))
+			.tooltip(m.get(player, "button.color-tooltip"))
+			.width(150)
+			.action(callback((response, p) -> {
+				plugin.settings().setColor(p, plugin.settings().nextColor(p));
+				openList(p, page);
+			}))
+			.build());
+		int blockedCount = store.blocked(player.getUniqueId()).size();
+		buttons.add(ActionButton.builder(m.get(player, "button.blocked", Messages.text("count", String.valueOf(blockedCount))))
+			.width(150)
+			.action(callback((response, p) -> openBlocked(p)))
+			.build());
 
 		List<DialogBody> body = new ArrayList<>();
 		body.add(DialogBody.plainMessage(m.get(player, conversations.isEmpty() ? "list.empty" : "list.intro"), 300));
@@ -142,10 +167,9 @@ public final class PlatformUi implements MessageUi {
 				Messages.text("count", String.valueOf(people.size())),
 				Messages.text("page", String.valueOf(page + 1)),
 				Messages.text("pages", String.valueOf(pages))), 300));
-		List<DialogInput> inputs = List.of(DialogInput.text("new", Component.text(m.raw(player, "list.new-label")))
-			.width(300)
-			.maxLength(17)
-			.build());
+		List<DialogInput> inputs = List.of(
+			DialogInput.text("new", Component.text(m.raw(player, "list.new-label"))).width(300).maxLength(17).build(),
+			DialogInput.text("search", Component.text(m.raw(player, "list.search-label"))).width(300).maxLength(40).build());
 
 		DialogBase base = DialogBase.builder(Component.text(m.raw(player, "title")))
 			.canCloseWithEscape(true)
@@ -158,17 +182,43 @@ public final class PlatformUi implements MessageUi {
 		show(player, base, DialogType.multiAction(buttons).columns(2).exitAction(close).build());
 	}
 
+	/** Name, unread count and the little marks: pinned, muted, blocked. */
+	private Component conversationLabel(Player player, Conversation conversation) {
+		Messages m = plugin.messages();
+		Component label = Component.empty();
+		if (conversation.pinned()) {
+			label = label.append(m.get(player, "mark.pinned"));
+		}
+		label = label.append(Component.text(conversation.otherName()));
+		if (conversation.unread() > 0) {
+			label = label.append(m.get(player, "list.unread-count", Messages.text("count", String.valueOf(conversation.unread()))));
+		}
+		if (conversation.muted()) {
+			label = label.append(m.get(player, "mark.muted"));
+		}
+		if (plugin.store().isBlocked(player.getUniqueId(), conversation.otherId())) {
+			label = label.append(m.get(player, "mark.blocked"));
+		}
+		return label;
+	}
+
 	@Override
 	public void openConversation(Player player, Conversation conversation) {
-		conversation.markRead();
+		plugin.markRead(player, conversation);
 		Messages m = plugin.messages();
+		MessageFormat format = plugin.format();
 		String name = conversation.otherName();
-		boolean online = Bukkit.getPlayer(conversation.otherId()) != null;
+		boolean online = plugin.isOnline(conversation);
+		boolean blocked = plugin.store().isBlocked(player.getUniqueId(), conversation.otherId());
 
 		List<DialogBody> body = new ArrayList<>();
 		body.add(DialogBody.plainMessage(m.get(player, online ? "conversation.status.online" : "conversation.status.offline"), 300));
-		if (!online) {
-			body.add(DialogBody.plainMessage(m.get(player, "conversation.blocked-offline", Messages.text("player", name)), 300));
+		if (blocked) {
+			body.add(DialogBody.plainMessage(m.get(player, "conversation.you-blocked", Messages.text("player", name)), 300));
+		} else if (!online) {
+			boolean mail = plugin.getConfig().getBoolean("offline-messages.enabled", true);
+			body.add(DialogBody.plainMessage(m.get(player, mail ? "conversation.offline-mail" : "conversation.blocked-offline",
+				Messages.text("player", name)), 300));
 		}
 		List<Conversation.Message> messages = conversation.messages();
 		if (messages.isEmpty()) {
@@ -178,12 +228,13 @@ public final class PlatformUi implements MessageUi {
 			if (from > 0) {
 				body.add(DialogBody.plainMessage(m.get(player, "conversation.older", Messages.text("count", String.valueOf(from))), 300));
 			}
-			for (Conversation.Message message : messages.subList(from, messages.size())) {
-				String key = message.failed() ? "line.outgoing-failed" : message.outgoing() ? "line.outgoing" : "line.incoming";
-				body.add(DialogBody.plainMessage(m.get(player, key,
-					Messages.text("time", time(message.timestamp())),
-					Messages.text("player", name),
-					Messages.text("message", message.text())), 300));
+			for (int i = from; i < messages.size(); i++) {
+				Conversation.Message message = messages.get(i);
+				if (i == from || MessageFormat.newDay(messages, i)) {
+					body.add(DialogBody.plainMessage(format.day(player, message.timestamp(), false), 300));
+				}
+				body.add(DialogBody.plainMessage(m.get(player, MessageFormat.lineKey(message, false),
+					format.line(player, conversation, message, false)), 300));
 			}
 		}
 
@@ -200,12 +251,36 @@ public final class PlatformUi implements MessageUi {
 					if (text != null && !text.isBlank()) {
 						plugin.whispers().send(p, name, text);
 					}
-					plugin.openConversation(p, name);
+					reopen(p, conversation);
 				}))
 				.build(),
 			ActionButton.builder(Component.text(m.raw(player, "conversation.refresh")))
 				.width(100)
-				.action(callback((response, p) -> plugin.openConversation(p, name)))
+				.action(callback((response, p) -> reopen(p, conversation)))
+				.build(),
+			ActionButton.builder(m.get(player, conversation.pinned() ? "conversation.unpin" : "conversation.pin"))
+				.width(100)
+				.action(callback((response, p) -> {
+					plugin.store().setPinned(p.getUniqueId(), conversation, !conversation.pinned());
+					reopen(p, conversation);
+				}))
+				.build(),
+			ActionButton.builder(m.get(player, conversation.muted() ? "conversation.unmute" : "conversation.mute"))
+				.tooltip(m.get(player, "conversation.mute-tooltip"))
+				.width(100)
+				.action(callback((response, p) -> {
+					plugin.store().setMuted(p.getUniqueId(), conversation, !conversation.muted());
+					reopen(p, conversation);
+				}))
+				.build(),
+			ActionButton.builder(m.get(player, blocked ? "conversation.unblock" : "conversation.block"))
+				.tooltip(m.get(player, "conversation.block-tooltip", Messages.text("player", name)))
+				.width(100)
+				.action(callback((response, p) -> {
+					boolean now = plugin.store().isBlocked(p.getUniqueId(), conversation.otherId());
+					plugin.store().setBlocked(p.getUniqueId(), conversation.otherId(), !now);
+					reopen(p, conversation);
+				}))
 				.build());
 		ActionButton back = ActionButton.builder(Component.text(m.raw(player, "conversation.back")))
 			.width(100)
@@ -219,7 +294,106 @@ public final class PlatformUi implements MessageUi {
 			.body(body)
 			.inputs(inputs)
 			.build();
+		show(player, base, DialogType.multiAction(buttons).columns(3).exitAction(back).build());
+	}
+
+	/** Shows a conversation again, picking up new messages (the conversation may have been closed meanwhile). */
+	private void reopen(Player player, Conversation conversation) {
+		Conversation current = plugin.store().get(player.getUniqueId(), conversation.otherId(), conversation.otherName());
+		openConversation(player, current);
+	}
+
+	@Override
+	public void openSearch(Player player, String query) {
+		Messages m = plugin.messages();
+		MessageFormat format = plugin.format();
+		List<ConversationStore.Hit> hits = plugin.store().search(player.getUniqueId(), query, SEARCH_RESULTS);
+
+		List<DialogBody> body = new ArrayList<>();
+		body.add(DialogBody.plainMessage(m.get(player, hits.isEmpty() ? "search.none" : "search.count",
+			Messages.text("query", query), Messages.text("count", String.valueOf(hits.size()))), 300));
+		Map<UUID, Conversation> found = new LinkedHashMap<>();
+		for (ConversationStore.Hit hit : hits) {
+			found.putIfAbsent(hit.conversation().otherId(), hit.conversation());
+			body.add(DialogBody.plainMessage(m.get(player, hit.message().outgoing() ? "search.line.outgoing" : "search.line.incoming",
+				format.line(player, hit.conversation(), hit.message(), false)), 300));
+		}
+
+		List<ActionButton> buttons = new ArrayList<>();
+		for (Conversation conversation : found.values()) {
+			if (buttons.size() == 8) {
+				break;
+			}
+			buttons.add(ActionButton.builder(m.get(player, "search.open", Messages.text("player", conversation.otherName())))
+				.width(150)
+				.action(callback((response, p) -> reopen(p, conversation)))
+				.build());
+		}
+		buttons.add(ActionButton.builder(Component.text(m.raw(player, "list.search")))
+			.width(150)
+			.action(callback((response, p) -> {
+				String again = response.getText("search");
+				if (again == null || again.isBlank()) {
+					openList(p);
+				} else {
+					openSearch(p, again.strip());
+				}
+			}))
+			.build());
+
+		List<DialogInput> inputs = List.of(DialogInput.text("search", Component.text(m.raw(player, "list.search-label")))
+			.width(300).maxLength(40).initial(query).build());
+		DialogBase base = DialogBase.builder(Component.text(m.raw(player, "search.title")))
+			.canCloseWithEscape(true)
+			.pause(false)
+			.afterAction(DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
+			.body(body)
+			.inputs(inputs)
+			.build();
+		ActionButton back = ActionButton.builder(Component.text(m.raw(player, "conversation.back")))
+			.width(150)
+			.action(callback((response, p) -> openList(p)))
+			.build();
 		show(player, base, DialogType.multiAction(buttons).columns(2).exitAction(back).build());
+	}
+
+	@Override
+	public void openBlocked(Player player) {
+		Messages m = plugin.messages();
+		List<ActionButton> buttons = new ArrayList<>();
+		for (UUID id : plugin.store().blocked(player.getUniqueId())) {
+			String name = nameOf(player, id);
+			buttons.add(ActionButton.builder(m.get(player, "blocked.unblock", Messages.text("player", name)))
+				.width(200)
+				.action(callback((response, p) -> {
+					plugin.store().setBlocked(p.getUniqueId(), id, false);
+					p.sendMessage(plugin.messages().get(p, "command.unblocked", Messages.text("player", name)));
+					openBlocked(p);
+				}))
+				.build());
+		}
+		List<DialogBody> body = List.of(DialogBody.plainMessage(m.get(player, buttons.isEmpty() ? "blocked.none" : "blocked.intro"), 300));
+		DialogBase base = DialogBase.builder(Component.text(m.raw(player, "blocked.title")))
+			.canCloseWithEscape(true)
+			.pause(false)
+			.afterAction(DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
+			.body(body)
+			.build();
+		ActionButton back = ActionButton.builder(Component.text(m.raw(player, "conversation.back")))
+			.width(150)
+			.action(callback((response, p) -> openList(p)))
+			.build();
+		show(player, base, DialogType.multiAction(buttons).columns(1).exitAction(back).build());
+	}
+
+	private String nameOf(Player player, UUID id) {
+		for (Conversation conversation : plugin.store().list(player.getUniqueId())) {
+			if (conversation.otherId().equals(id)) {
+				return conversation.otherName();
+			}
+		}
+		OfflinePlayer offline = Bukkit.getOfflinePlayer(id);
+		return offline.getName() != null ? offline.getName() : id.toString().substring(0, 8);
 	}
 
 	private void show(Player player, DialogBase base, DialogType type) {
@@ -238,10 +412,5 @@ public final class PlatformUi implements MessageUi {
 				});
 			}
 		}, CALLBACK_OPTIONS);
-	}
-
-	private static String time(long timestamp) {
-		var zoned = Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault());
-		return zoned.toLocalDate().equals(LocalDate.now()) ? TIME.format(zoned) : DATE_TIME.format(zoned);
 	}
 }

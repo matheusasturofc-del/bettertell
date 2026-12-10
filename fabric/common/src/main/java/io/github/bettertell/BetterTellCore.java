@@ -4,6 +4,8 @@ import io.github.bettertell.chat.Conversation;
 import io.github.bettertell.chat.ConversationManager;
 import io.github.bettertell.chat.Whisper;
 import io.github.bettertell.chat.WhisperDetector;
+import io.github.bettertell.gui.Canvas;
+import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +48,36 @@ public final class BetterTellCore {
 		ConversationManager.get().setServer(serverKey);
 	}
 
+	/** Every client tick: writes history changes to disk a moment after they happen. */
+	public static void tick() {
+		ConversationManager.get().tick();
+	}
+
+	/** Saves right away, e.g. when leaving a server or closing the game. */
+	public static void saveNow() {
+		ConversationManager.get().saveNow();
+	}
+
+	/**
+	 * The unread counter in the top-left corner of the screen, while the window is closed.
+	 *
+	 * @param windowOpen whether the message window is on screen
+	 */
+	public static void renderHud(Canvas g, Font font, boolean windowOpen) {
+		if (windowOpen || !BetterTellConfig.get().hudCounter) {
+			return;
+		}
+		int unread = ConversationManager.get().totalUnread();
+		if (unread <= 0) {
+			return;
+		}
+		Component text = Lang.tr("bettertell.hud", unread > 99 ? "99+" : String.valueOf(unread));
+		int w = font.width(text) + 8;
+		g.fill(3, 3, 3 + w, 17, 0xC0000000);
+		g.outline(3, 3, w, 14, 0xFFAA8800);
+		g.text(text, 7, 6, 0xFFFFDD55, true);
+	}
+
 	/**
 	 * A system message. Either a whisper (plugin servers send them this way), or the server refusing a
 	 * message we just sent from the window: that one gets marked as not delivered. Returns whether the
@@ -77,10 +109,15 @@ public final class BetterTellCore {
 		Platform platform = Platform.get();
 		BetterTellConfig config = BetterTellConfig.get();
 
+		// A blocked player's whispers disappear: not recorded, no alert, not even in the normal chat.
+		if (!whisper.outgoing() && ConversationManager.get().isBlocked(whisper.player())) {
+			return false;
+		}
+
 		boolean viewing = platform.isViewing(whisper.player());
 		Conversation conversation = ConversationManager.get().receive(whisper, !viewing);
 
-		if (!whisper.outgoing() && !viewing) {
+		if (!whisper.outgoing() && !viewing && !conversation.muted()) {
 			if (config.toasts) {
 				platform.showToast(conversation.playerName(), whisper.text());
 			}

@@ -7,11 +7,13 @@ import io.github.bettertell.Platform;
 import io.github.bettertell.chat.ChatMessage;
 import io.github.bettertell.chat.Conversation;
 import io.github.bettertell.chat.ConversationManager;
+import io.github.bettertell.chat.Search;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.FormattedCharSequence;
@@ -25,38 +27,47 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * The private-message window, shared by every Minecraft version: layout, widgets, drawing and
  * input handling. Each version's WhisperScreen only forwards its Screen callbacks here.
  * Drawn like a classic inventory: bevelled panel, a strip of the players online on top, the
- * conversation list on the left and the selected conversation on the right.
+ * searchable conversation list on the left and the selected conversation on the right.
  */
 public final class WhisperView {
-	// Message log colours (the same in both themes, like the vanilla chat)
+	// Message log colours (the same in every theme, like the vanilla chat)
 	private static final int BUBBLE_IN = 0xFF2C2C2C;
 	private static final int BUBBLE_IN_BORDER = 0xFF5A5A5A;
-	private static final int BUBBLE_OUT = 0xFF1D3B1D;
-	private static final int BUBBLE_OUT_BORDER = 0xFF3F7F3F;
 	private static final int BUBBLE_FAILED = 0xFF3B1414;
 	private static final int BUBBLE_FAILED_BORDER = 0xFFAA2A2A;
+	private static final int MATCH_BORDER = 0xFFFFFF55;
 	private static final int FAILED = 0xFFFF5555;
 	private static final int BANNER = 0xFF4A0E0E;
 	private static final int BANNER_BORDER = 0xFFAA2A2A;
 	private static final int BANNER_REASON = 0xFFE8B8B8;
+	private static final int BLOCK_BANNER = 0xFF2A2A2A;
+	private static final int BLOCK_BANNER_BORDER = 0xFF6F6F6F;
 	private static final int NAME_IN = 0xFFFFFF55;
-	private static final int NAME_OUT = 0xFF55FF55;
 	private static final int TIME = 0xFF808080;
+	private static final int DAY_LINE = 0xFF3A3A3A;
 	private static final int TEXT = 0xFFFFFFFF;
 	private static final int TEXT_PENDING = 0xFFAAAAAA;
+	private static final int LINK = 0x55AAFF;
+	private static final int PIN = 0xFFFFC94A;
+	private static final int MENU = 0xF0101010;
+	private static final int MENU_BORDER = 0xFF6F6F6F;
+	private static final int MENU_HOVER = 0xFF3A3A3A;
 
 	private static final Pattern VALID_NAME = Pattern.compile("^[.*]?[A-Za-z0-9_]{1,16}$");
 	/** Tab-list entries that are real players (servers also list NPCs and decorations there). */
 	private static final Pattern PLAYER_NAME = Pattern.compile("^[A-Za-z0-9_]{3,16}$");
+	private static final Pattern URL = Pattern.compile("(?i)\\b(?:https?://|www\\.)[^\\s<>\"]+[^\\s<>\".,;:!?)\\]]");
 	private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
-	private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+	private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final long GROUP_GAP_MS = 5 * 60 * 1000;
+	private static final long COPIED_MS = 1_500;
 	private static final int ROW_HEIGHT = 20;
 	private static final int ROW_CLOSE_WIDTH = 11;
 	private static final int PAD = 7;
@@ -64,17 +75,24 @@ public final class WhisperView {
 	private static final int STRIP_HEIGHT = 22;
 	private static final int ARROW_WIDTH = 14;
 	private static final int CHIP_GAP = 3;
+	private static final int DAY_HEIGHT = 14;
+	private static final int MENU_ROW = 14;
+
+	private enum MenuItem { PIN, MUTE, BLOCK, CLOSE }
 
 	private static String lastSelected;
 
 	private WidgetHost host;
 	private Font font;
 	private Theme theme = Theme.current();
+	private BubbleColor bubble = BubbleColor.current();
 
 	private String selected;
 	private EditBox input;
 	private EditBox newName;
+	private EditBox search;
 	private Button sendButton;
+	private Button menuButton;
 	private Button peopleLeft;
 	private Button peopleRight;
 
@@ -93,9 +111,21 @@ public final class WhisperView {
 	private int tabIndex = -1;
 	private String tabPrefix;
 
+	private boolean menuOpen;
+	private long copiedUntil;
+
 	private final Map<ChatMessage, Wrapped> wrapCache = new IdentityHashMap<>();
+	/** Where each visible line and bubble was drawn this frame, for clicks on links and right-clicks to copy. */
+	private final List<LineHit> lineHits = new ArrayList<>();
+	private final List<BubbleHit> bubbleHits = new ArrayList<>();
 
 	private record Wrapped(int width, String text, List<FormattedCharSequence> lines, int maxLineWidth) {
+	}
+
+	private record LineHit(int x, int y, FormattedCharSequence line) {
+	}
+
+	private record BubbleHit(int x, int y, int w, int h, ChatMessage message) {
 	}
 
 	/** @param playerName conversation to open, or null for the last one used */
@@ -124,8 +154,11 @@ public final class WhisperView {
 		this.host = host;
 		this.font = host.font();
 		this.theme = Theme.current();
+		this.bubble = BubbleColor.current();
 		String keptInput = input != null ? input.getValue() : "";
 		String keptName = newName != null ? newName.getValue() : "";
+		String keptSearch = search != null ? search.getValue() : "";
+		menuOpen = false;
 
 		panelWidth = Math.min(width - 16, 470);
 		panelHeight = Math.min(height - 16, 326);
@@ -141,7 +174,7 @@ public final class WhisperView {
 
 		listW = Math.clamp((long) (panelWidth * 0.3), 90, 130);
 		listX = left + PAD;
-		listY = contentY;
+		listY = contentY + 24;
 		listH = bottom - 24 - listY;
 
 		rightX = listX + listW + 6;
@@ -152,14 +185,15 @@ public final class WhisperView {
 		logW = rightW;
 		logH = bottom - 24 - logY;
 
-		// Top bar, right to left: close, alerts, chat, language, theme
+		// Top bar, right to left: close, alerts, chat, language, theme, bubble colour
 		BetterTellConfig config = BetterTellConfig.get();
 		int closeX = right - 20;
 		int toastX = closeX - 4 - TOGGLE_WIDTH;
 		int chatX = toastX - 4 - TOGGLE_WIDTH;
 		int languageX = chatX - 4 - 20;
 		int themeX = languageX - 4 - 20;
-		titleMax = themeX - 4 - (left + 8);
+		int bubbleX = themeX - 4 - 20;
+		titleMax = bubbleX - 4 - (left + 8);
 
 		Button close = host.add(Button.builder(Component.literal("X"), b -> host.close())
 			.bounds(closeX, top + 6, 20, 20).build());
@@ -186,14 +220,19 @@ public final class WhisperView {
 				host.rebuild();
 			});
 
-		boolean dark = Theme.isDark();
-		Button themeButton = host.add(Button.builder(Component.literal(dark ? "☀" : "☾"), b -> {
-			config.theme = Theme.isDark() ? "light" : "dark";
+		Button themeButton = host.add(Button.builder(Component.literal("◐"), b -> {
+			config.theme = Theme.next(config.theme);
 			config.save();
 			host.rebuild();
 		}).bounds(themeX, top + 6, 20, 20).build());
-		themeButton.setTooltip(Tooltip.create(Lang.tr("bettertell.button.theme",
-			Lang.tr(dark ? "bettertell.theme.dark" : "bettertell.theme.light"))));
+		themeButton.setTooltip(Tooltip.create(Lang.tr("bettertell.button.theme", Lang.tr("bettertell.theme." + config.theme))));
+
+		Button bubbleButton = host.add(Button.builder(colored("■", bubble.label()), b -> {
+			config.bubbleColor = BubbleColor.next(config.bubbleColor);
+			config.save();
+			host.rebuild();
+		}).bounds(bubbleX, top + 6, 20, 20).build());
+		bubbleButton.setTooltip(Tooltip.create(Lang.tr("bettertell.button.bubble", Lang.tr("bettertell.color." + bubble.name()))));
 
 		// Players online
 		peopleLeft = host.add(Button.builder(Component.literal("<"), b -> scrollPeople(-1))
@@ -202,6 +241,19 @@ public final class WhisperView {
 			.bounds(stripX + stripW - ARROW_WIDTH, stripY + 1, ARROW_WIDTH, 20).build());
 		peopleLeft.setTooltip(Tooltip.create(Lang.tr("bettertell.people.tooltip")));
 		peopleRight.setTooltip(Tooltip.create(Lang.tr("bettertell.people.tooltip")));
+
+		// Search above the conversation list
+		search = textField(listX, contentY, listW, Lang.tr("bettertell.search.hint"));
+		search.setMaxLength(40);
+		search.setValue(keptSearch);
+		search.setTooltip(Tooltip.create(Lang.tr("bettertell.search.tooltip")));
+		search.setResponder(s -> listScroll = 0);
+		host.add(search);
+
+		// Conversation options (pin, mute, block, close)
+		menuButton = host.add(Button.builder(Component.literal("⋯"), b -> menuOpen = !menuOpen)
+			.bounds(rightX + rightW - 20, headerY, 20, 20).build());
+		menuButton.setTooltip(Tooltip.create(Lang.tr("bettertell.menu.tooltip")));
 
 		// Bottom: new conversation and message boxes (drawn by us, the boxes only edit the text)
 		newName = textField(listX, bottom - 20, listW - 24, Lang.tr("bettertell.new.hint"));
@@ -217,6 +269,7 @@ public final class WhisperView {
 
 		input = textField(rightX, bottom - 20, rightW - 58, Lang.tr("bettertell.input.narration"));
 		input.setValue(keptInput);
+		input.setTooltip(Tooltip.create(Lang.tr("bettertell.input.tooltip")));
 		host.add(input);
 
 		sendButton = host.add(Button.builder(Lang.tr("bettertell.button.send"), b -> send())
@@ -233,7 +286,9 @@ public final class WhisperView {
 		box.setBordered(false);
 		box.setTextColor(theme.fieldText());
 		box.setTextColorUneditable(theme.fieldHint());
-		host.noTextShadow(box);
+		if (theme.isLight()) {
+			host.noTextShadow(box);
+		}
 		box.setHint(hint(narration));
 		return box;
 	}
@@ -242,21 +297,35 @@ public final class WhisperView {
 		return text.copy().withStyle(Style.EMPTY.withColor(TextColor.fromRgb(theme.fieldHint() & 0xFFFFFF)));
 	}
 
+	private static Component colored(String text, int color) {
+		return Component.literal(text).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(color & 0xFFFFFF)));
+	}
+
 	private static Component toggleLabel(String key, boolean on) {
 		return Lang.tr(key, on ? "✔" : "✘");
 	}
 
+	private boolean selectedBlocked() {
+		return selected != null && ConversationManager.get().isBlocked(selected);
+	}
+
 	private void refreshSelection() {
 		boolean has = selected != null;
-		input.active = has;
-		input.setEditable(has);
-		sendButton.active = has;
-		if (has) {
+		boolean canWrite = has && !selectedBlocked();
+		input.active = canWrite;
+		input.setEditable(canWrite);
+		sendButton.active = canWrite;
+		menuButton.active = has;
+		if (!has) {
+			menuOpen = false;
+			input.setHint(Component.empty());
+		} else if (!canWrite) {
+			input.setValue("");
+			input.setHint(hint(Lang.tr("bettertell.input.blocked", selected)));
+		} else {
 			int room = 256 - BetterTellConfig.get().command.length() - selected.length() - 2;
 			input.setMaxLength(Math.max(1, room));
 			input.setHint(hint(Lang.tr("bettertell.input.hint", selected)));
-		} else {
-			input.setHint(Component.empty());
 		}
 	}
 
@@ -264,20 +333,25 @@ public final class WhisperView {
 		selected = playerName;
 		lastSelected = playerName;
 		messageScroll = 0;
+		menuOpen = false;
 		Conversation conversation = conversation();
 		if (conversation != null) {
 			conversation.markRead();
 		}
 		refreshSelection();
-		host.focus(input);
+		host.focus(selectedBlocked() ? search : input);
 	}
 
 	private Conversation conversation() {
 		return selected == null ? null : ConversationManager.get().find(selected);
 	}
 
+	private List<Conversation> listed() {
+		return ConversationManager.get().search(search == null ? "" : search.getValue());
+	}
+
 	private void send() {
-		if (selected == null) {
+		if (selected == null || selectedBlocked()) {
 			return;
 		}
 		String text = input.getValue().strip();
@@ -309,7 +383,7 @@ public final class WhisperView {
 		select(ConversationManager.get().find(name).playerName());
 	}
 
-	/** Closes a conversation (the × on its row) and forgets its messages. */
+	/** Closes a conversation (the × on its row, or the menu) and forgets its messages. */
 	private void closeConversation(Conversation conversation) {
 		boolean wasSelected = isShowing(conversation.playerName());
 		ConversationManager.get().remove(conversation);
@@ -325,6 +399,44 @@ public final class WhisperView {
 		} else {
 			select(rest.get(0).playerName());
 		}
+	}
+
+	private List<MenuItem> menuItems() {
+		return List.of(MenuItem.PIN, MenuItem.MUTE, MenuItem.BLOCK, MenuItem.CLOSE);
+	}
+
+	private Component menuLabel(MenuItem item, Conversation conversation) {
+		return switch (item) {
+			case PIN -> Lang.tr(conversation != null && conversation.pinned() ? "bettertell.menu.unpin" : "bettertell.menu.pin");
+			case MUTE -> Lang.tr(conversation != null && conversation.muted() ? "bettertell.menu.unmute" : "bettertell.menu.mute");
+			case BLOCK -> Lang.tr(selectedBlocked() ? "bettertell.menu.unblock" : "bettertell.menu.block");
+			case CLOSE -> Lang.tr("bettertell.menu.close");
+		};
+	}
+
+	private void runMenu(MenuItem item) {
+		menuOpen = false;
+		if (selected == null) {
+			return;
+		}
+		Conversation conversation = ConversationManager.get().getOrCreate(selected);
+		switch (item) {
+			case PIN -> conversation.setPinned(!conversation.pinned());
+			case MUTE -> conversation.setMuted(!conversation.muted());
+			case BLOCK -> {
+				ConversationManager.get().setBlocked(selected, !selectedBlocked());
+				refreshSelection();
+			}
+			case CLOSE -> closeConversation(conversation);
+		}
+	}
+
+	private int menuWidth(Conversation conversation) {
+		int w = 100;
+		for (MenuItem item : menuItems()) {
+			w = Math.max(w, font.width(menuLabel(item, conversation)) + 12);
+		}
+		return w;
 	}
 
 	/** Tab in the name box cycles through online players that start with what was typed. */
@@ -384,6 +496,10 @@ public final class WhisperView {
 
 	/** Key presses the window handles itself, before the screen's default handling. */
 	public boolean keyPressed(int key) {
+		if (key == InputConstants.KEY_ESCAPE && menuOpen) {
+			menuOpen = false;
+			return true;
+		}
 		if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
 			if (newName.isFocused()) {
 				startNewConversation();
@@ -391,6 +507,13 @@ public final class WhisperView {
 			}
 			if (input.isFocused()) {
 				send();
+				return true;
+			}
+			if (search.isFocused()) {
+				List<Conversation> found = listed();
+				if (!found.isEmpty()) {
+					select(found.get(0).playerName());
+				}
 				return true;
 			}
 		}
@@ -401,8 +524,65 @@ public final class WhisperView {
 		return false;
 	}
 
-	/** A click that no widget took. */
-	public boolean mouseClicked(double mx, double my) {
+	/** True when the click lands on the open conversation menu: it must win over the widgets beneath it. */
+	public boolean menuContains(double mx, double my) {
+		if (!menuOpen) {
+			return false;
+		}
+		int w = menuWidth(conversation());
+		int x = rightX + rightW - w;
+		int y = headerY + 22;
+		return mx >= x && mx < x + w && my >= y && my < y + menuItems().size() * MENU_ROW + 4;
+	}
+
+	/** A click about to go to the widgets closes the menu, unless it is on the menu button (which toggles it). */
+	public void dismissMenu(double mx, double my) {
+		if (menuOpen && !menuContains(mx, my) && !(mx >= menuButton.getX() && mx < menuButton.getX() + 20
+			&& my >= menuButton.getY() && my < menuButton.getY() + 20)) {
+			menuOpen = false;
+		}
+	}
+
+	/**
+	 * A click. The screen calls this first for clicks on the open menu, otherwise only for clicks no widget
+	 * took. Button 0 is the left button, 1 the right one.
+	 */
+	public boolean mouseClicked(double mx, double my, int button) {
+		if (menuOpen) {
+			if (menuContains(mx, my)) {
+				int index = (int) ((my - headerY - 24) / MENU_ROW);
+				List<MenuItem> items = menuItems();
+				if (index >= 0 && index < items.size()) {
+					runMenu(items.get(index));
+				}
+				return true;
+			}
+			menuOpen = false;
+			if (mx >= menuButton.getX() && mx < menuButton.getX() + 20 && my >= menuButton.getY() && my < menuButton.getY() + 20) {
+				return true;
+			}
+		}
+		// Right-click a message to copy it
+		if (button == 1) {
+			for (BubbleHit hit : bubbleHits) {
+				if (mx >= hit.x && mx < hit.x + hit.w && my >= hit.y && my < hit.y + hit.h) {
+					Platform.get().copyToClipboard(hit.message.text);
+					copiedUntil = System.currentTimeMillis() + COPIED_MS;
+					return true;
+				}
+			}
+			return false;
+		}
+		// A link in a message
+		for (LineHit hit : lineHits) {
+			if (my >= hit.y && my < hit.y + 9 && mx >= hit.x) {
+				String url = linkAt(hit.line, (int) mx - hit.x);
+				if (url != null) {
+					Platform.get().openLink(url.toLowerCase(Locale.ROOT).startsWith("www.") ? "https://" + url : url);
+					return true;
+				}
+			}
+		}
 		// A player in the online strip: open (or start) the conversation
 		if (my >= stripY + 2 && my < stripY + STRIP_HEIGHT - 1 && mx >= chipsX() && mx < chipsX() + chipsW()) {
 			int x = chipsX() + 2 - (int) peopleScroll;
@@ -419,7 +599,7 @@ public final class WhisperView {
 		// The conversation list: × closes a conversation, anywhere else on the row opens it
 		if (mx >= listX + 1 && mx < listX + listW - 1 && my >= listY + 1 && my < listY + listH - 1) {
 			int index = (int) ((my - listY - 1 + listScroll) / ROW_HEIGHT);
-			List<Conversation> all = ConversationManager.get().sorted();
+			List<Conversation> all = listed();
 			if (index >= 0 && index < all.size()) {
 				if (mx >= listX + listW - 1 - ROW_CLOSE_WIDTH) {
 					closeConversation(all.get(index));
@@ -430,15 +610,34 @@ public final class WhisperView {
 			}
 		}
 		// Clicking anywhere on a text field's frame focuses it
-		if (inField(newName, mx, my)) {
-			host.focus(newName);
-			return true;
+		for (EditBox box : List.of(newName, search)) {
+			if (inField(box, mx, my)) {
+				host.focus(box);
+				return true;
+			}
 		}
-		if (selected != null && (inField(input, mx, my) || mx >= logX && mx < logX + logW && my >= logY && my < logY + logH)) {
+		if (selected != null && !selectedBlocked()
+			&& (inField(input, mx, my) || mx >= logX && mx < logX + logW && my >= logY && my < logY + logH)) {
 			host.focus(input);
 			return true;
 		}
 		return false;
+	}
+
+	/** The link under a horizontal position in a drawn line, or null. */
+	private String linkAt(FormattedCharSequence line, int x) {
+		String[] found = new String[1];
+		int[] width = new int[1];
+		line.accept((index, style, codePoint) -> {
+			int w = font.width(new String(Character.toChars(codePoint)));
+			if (x >= width[0] && x < width[0] + w) {
+				found[0] = style.getInsertion();
+				return false;
+			}
+			width[0] += w;
+			return true;
+		});
+		return found[0] != null && URL.matcher(found[0]).matches() ? found[0] : null;
 	}
 
 	private static boolean inField(EditBox box, double mx, double my) {
@@ -446,6 +645,9 @@ public final class WhisperView {
 	}
 
 	public boolean mouseScrolled(double mx, double my, double scrollY) {
+		if (menuOpen) {
+			return true;
+		}
 		if (my >= stripY && my < stripY + STRIP_HEIGHT && mx >= stripX && mx < stripX + stripW) {
 			peopleScroll = Math.clamp(peopleScroll - scrollY * 30, 0, maxPeopleScroll);
 			return true;
@@ -455,7 +657,7 @@ public final class WhisperView {
 			return true;
 		}
 		if (mx >= listX && mx < listX + listW && my >= listY && my < listY + listH) {
-			int maxList = Math.max(0, ConversationManager.get().sorted().size() * ROW_HEIGHT - (listH - 2));
+			int maxList = Math.max(0, listed().size() * ROW_HEIGHT - (listH - 2));
 			listScroll = Math.clamp(listScroll - scrollY * ROW_HEIGHT, 0, maxList);
 			return true;
 		}
@@ -477,12 +679,37 @@ public final class WhisperView {
 		drawPeople(g, mouseX, mouseY);
 		drawInset(g, listX, listY, listW, listH, theme.slot());
 		drawInset(g, logX, logY, logW, logH, theme.log());
+		drawField(g, search);
 		drawField(g, newName);
 		drawField(g, input);
 
 		drawConversationList(g, mouseX, mouseY);
 		drawHeader(g);
 		drawMessages(g);
+	}
+
+	/** Drawn after the widgets, so it covers them: the conversation menu. */
+	public void renderOverlay(Canvas g, int mouseX, int mouseY) {
+		if (!menuOpen || selected == null) {
+			return;
+		}
+		Conversation conversation = conversation();
+		List<MenuItem> items = menuItems();
+		int w = menuWidth(conversation);
+		int x = rightX + rightW - w;
+		int y = headerY + 22;
+		int h = items.size() * MENU_ROW + 4;
+		g.fill(x, y, x + w, y + h, MENU_BORDER);
+		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, MENU);
+		for (int i = 0; i < items.size(); i++) {
+			int ry = y + 2 + i * MENU_ROW;
+			if (mouseX >= x && mouseX < x + w && mouseY >= ry && mouseY < ry + MENU_ROW) {
+				g.fill(x + 1, ry, x + w - 1, ry + MENU_ROW, MENU_HOVER);
+			}
+			MenuItem item = items.get(i);
+			int color = item == MenuItem.BLOCK || item == MenuItem.CLOSE ? 0xFFFF7777 : TEXT;
+			g.text(menuLabel(item, conversation), x + 6, ry + 3, color, true);
+		}
 	}
 
 	/** The bevelled container window. */
@@ -512,7 +739,7 @@ public final class WhisperView {
 		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, inner);
 	}
 
-	/** The frame of a text box: white in the light theme, dark in the dark one. */
+	/** The frame of a text box: white in the light theme, dark in the others. */
 	private void drawField(Canvas g, EditBox box) {
 		int x = box.getX() - 4;
 		int y = box.getY() - 6;
@@ -551,7 +778,7 @@ public final class WhisperView {
 		for (String name : people) {
 			int w = chipWidth(name);
 			if (x + w > clipX1 && x < clipX2) {
-				boolean hovered = mouseX >= Math.max(x, clipX1) && mouseX < Math.min(x + w, clipX2)
+				boolean hovered = !menuOpen && mouseX >= Math.max(x, clipX1) && mouseX < Math.min(x + w, clipX2)
 					&& mouseY >= y && mouseY < y + 18;
 				boolean talking = ConversationManager.get().find(name) != null;
 				g.fill(x, y, x + w, y + 18, hovered ? theme.chipHover() : theme.chip());
@@ -570,7 +797,7 @@ public final class WhisperView {
 	}
 
 	private void drawConversationList(Canvas g, int mouseX, int mouseY) {
-		List<Conversation> all = ConversationManager.get().sorted();
+		List<Conversation> all = listed();
 		int innerX = listX + 1;
 		int innerY = listY + 1;
 		int innerW = listW - 2;
@@ -580,7 +807,8 @@ public final class WhisperView {
 		listScroll = Math.clamp(listScroll, 0, maxList);
 
 		if (all.isEmpty()) {
-			List<FormattedCharSequence> lines = font.split(Lang.tr("bettertell.empty.none"), innerW - 8);
+			boolean searching = !search.getValue().isBlank();
+			List<FormattedCharSequence> lines = font.split(Lang.tr(searching ? "bettertell.search.none" : "bettertell.empty.none"), innerW - 8);
 			int y = innerY + innerH / 2 - lines.size() * 9 / 2;
 			for (FormattedCharSequence line : lines) {
 				g.centeredText(line, innerX + innerW / 2, y, theme.empty());
@@ -603,7 +831,7 @@ public final class WhisperView {
 	private void drawConversationRow(Canvas g, Conversation conversation, int x, int y, int w,
 									 int mouseX, int mouseY, int clipY, int clipH) {
 		boolean isSelected = isShowing(conversation.playerName());
-		boolean hovered = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + ROW_HEIGHT
+		boolean hovered = !menuOpen && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + ROW_HEIGHT
 			&& mouseY >= clipY && mouseY < clipY + clipH;
 		if (isSelected) {
 			g.fill(x, y, x + w, y + ROW_HEIGHT, theme.rowSelected());
@@ -634,8 +862,25 @@ public final class WhisperView {
 		int unread = conversation.unread();
 		String badge = unread > 99 ? "99+" : String.valueOf(unread);
 		int badgeW = unread > 0 ? font.width(badge) + 6 : 0;
-		int nameMax = w - 24 - closeRoom - (badgeW > 0 ? badgeW + 3 : 2);
-		g.text(ellipsize(name, nameMax), x + 23, y + 6, 0xFFFFFFFF, true);
+
+		// Little marks after the name: pinned, muted, blocked
+		boolean blocked = ConversationManager.get().isBlocked(name);
+		int marksW = (conversation.pinned() ? 8 : 0) + (conversation.muted() ? 8 : 0) + (blocked ? 8 : 0);
+		int nameMax = w - 24 - closeRoom - marksW - (badgeW > 0 ? badgeW + 3 : 2);
+		String shown = ellipsize(name, nameMax);
+		g.text(shown, x + 23, y + 6, blocked ? 0xFFAAAAAA : 0xFFFFFFFF, true);
+		int mx = x + 23 + font.width(shown) + 3;
+		if (conversation.pinned()) {
+			g.text("★", mx, y + 6, PIN, true);
+			mx += 8;
+		}
+		if (conversation.muted()) {
+			drawMutedMark(g, mx, y + 6);
+			mx += 8;
+		}
+		if (blocked) {
+			g.text("⊘", mx, y + 6, 0xFFFF5555, true);
+		}
 
 		if (unread > 0) {
 			int bx = x + w - closeRoom - badgeW - 2;
@@ -645,23 +890,70 @@ public final class WhisperView {
 		}
 	}
 
+	/** A note with a red slash through it. */
+	private void drawMutedMark(Canvas g, int x, int y) {
+		g.text("♪", x, y, 0xFFBBBBBB, true);
+		for (int i = 0; i < 7; i++) {
+			g.fill(x + i, y + 7 - i, x + i + 1, y + 8 - i, 0xFFFF5555);
+		}
+	}
+
 	private void drawHeader(Canvas g) {
 		if (selected == null) {
 			g.text(Lang.tr("bettertell.header.none"), rightX + 2, headerY + 6, theme.label(), false);
 			return;
 		}
+		Conversation conversation = conversation();
 		g.face(selected, rightX + 2, headerY + 2, 16);
-		g.text(ellipsize(selected, rightW - 24), rightX + 22, headerY + 1, theme.label(), false);
+		String title = ellipsize(selected, rightW - 24 - 24 - 10);
+		g.text(title, rightX + 22, headerY + 1, theme.label(), false);
+		if (conversation != null && conversation.pinned()) {
+			g.text("★", rightX + 22 + font.width(title) + 3, headerY + 1, PIN, true);
+		}
+		int x = rightX + 22;
+		if (selectedBlocked()) {
+			g.text(Lang.tr("bettertell.status.blocked"), x, headerY + 11, 0xFFFF5555, false);
+			return;
+		}
 		boolean online = Platform.get().onlineName(selected) != null;
 		Component status = Lang.tr(online ? "bettertell.status.online" : "bettertell.status.offline");
-		g.text(status, rightX + 22, headerY + 11, online ? theme.online() : theme.offline(), false);
+		g.text(status, x, headerY + 11, online ? theme.online() : theme.offline(), false);
+		if (conversation != null && conversation.muted()) {
+			x += font.width(status);
+			Component muted = Lang.tr("bettertell.status.muted");
+			g.text(" · ", x, headerY + 11, theme.labelMuted(), false);
+			g.text(muted, x + font.width(" · "), headerY + 11, theme.labelMuted(), false);
+		}
 	}
 
 	private String ellipsize(String text, int maxWidth) {
 		return font.width(text) > maxWidth ? font.plainSubstrByWidth(text, Math.max(0, maxWidth - font.width("…"))) + "…" : text;
 	}
 
+	/** A red or grey box at the bottom of the log; returns its height. */
+	private int drawBanner(Canvas g, int innerX, int bottomY, int innerW, Component title, Component detail,
+						   int fill, int border, int titleColor, int detailColor) {
+		List<FormattedCharSequence> titleLines = font.split(title, innerW - 10);
+		List<FormattedCharSequence> detailLines = font.split(detail, innerW - 10);
+		int bannerH = (titleLines.size() + detailLines.size()) * 9 + 7;
+		int by = bottomY - bannerH;
+		g.fill(innerX + 2, by, innerX + innerW - 2, by + bannerH - 2, border);
+		g.fill(innerX + 3, by + 1, innerX + innerW - 3, by + bannerH - 3, fill);
+		int ty = by + 3;
+		for (FormattedCharSequence line : titleLines) {
+			g.text(line, innerX + 6, ty, titleColor, true);
+			ty += 9;
+		}
+		for (FormattedCharSequence line : detailLines) {
+			g.text(line, innerX + 6, ty, detailColor, false);
+			ty += 9;
+		}
+		return bannerH;
+	}
+
 	private void drawMessages(Canvas g) {
+		lineHits.clear();
+		bubbleHits.clear();
 		int innerX = logX + 1;
 		int innerY = logY + 1;
 		int innerW = logW - 2;
@@ -674,6 +966,21 @@ public final class WhisperView {
 			drawCentered(g, Lang.tr("bettertell.empty.select"), centerX, innerY + innerH / 2, innerW - 16);
 			return;
 		}
+
+		// Warnings at the bottom: you blocked this player, or the server refused your last message
+		if (selectedBlocked()) {
+			innerH -= drawBanner(g, innerX, innerY + innerH, innerW,
+				Lang.tr("bettertell.blocked.you", conversation.playerName()), Lang.tr("bettertell.blocked.you.hint"),
+				BLOCK_BANNER, BLOCK_BANNER_BORDER, 0xFFFF7777, 0xFFCCCCCC);
+		} else {
+			ChatMessage refused = conversation.refusedMessage();
+			if (refused != null) {
+				innerH -= drawBanner(g, innerX, innerY + innerH, innerW,
+					Lang.tr("bettertell.blocked", conversation.playerName()), Lang.tr("bettertell.blocked.reason", refused.failure),
+					BANNER, BANNER_BORDER, FAILED, BANNER_REASON);
+			}
+		}
+
 		List<ChatMessage> messages = conversation.messages();
 		if (messages.isEmpty()) {
 			maxMessageScroll = 0;
@@ -681,45 +988,27 @@ public final class WhisperView {
 			return;
 		}
 
-		// Warning when the server refused the last message we sent
-		ChatMessage refused = conversation.refusedMessage();
-		if (refused != null) {
-			List<FormattedCharSequence> title = font.split(Lang.tr("bettertell.blocked", conversation.playerName()), innerW - 10);
-			List<FormattedCharSequence> reason = font.split(Lang.tr("bettertell.blocked.reason", refused.failure), innerW - 10);
-			int bannerH = (title.size() + reason.size()) * 9 + 7;
-			int by = innerY + innerH - bannerH;
-			g.fill(innerX + 2, by, innerX + innerW - 2, by + bannerH - 2, BANNER_BORDER);
-			g.fill(innerX + 3, by + 1, innerX + innerW - 3, by + bannerH - 3, BANNER);
-			int ty = by + 3;
-			for (FormattedCharSequence line : title) {
-				g.text(line, innerX + 6, ty, FAILED, true);
-				ty += 9;
-			}
-			for (FormattedCharSequence line : reason) {
-				g.text(line, innerX + 6, ty, BANNER_REASON, false);
-				ty += 9;
-			}
-			innerH -= bannerH;
-		}
-
 		int scrollbarW = 8;
 		int areaW = innerW - scrollbarW - 9;
 		int bubbleMax = Math.max(60, (int) (areaW * 0.78));
 		int textMax = bubbleMax - 8;
 		long now = System.currentTimeMillis();
+		String query = search.getValue().strip();
 
 		// Measure
 		int total = 4;
 		int[] heights = new int[messages.size()];
 		boolean[] headers = new boolean[messages.size()];
+		boolean[] newDays = new boolean[messages.size()];
 		for (int i = 0; i < messages.size(); i++) {
 			ChatMessage message = messages.get(i);
 			ChatMessage previous = i > 0 ? messages.get(i - 1) : null;
-			headers[i] = previous == null || previous.outgoing != message.outgoing
+			newDays[i] = previous == null || !day(previous.timestamp).equals(day(message.timestamp));
+			headers[i] = newDays[i] || previous.outgoing != message.outgoing
 				|| message.timestamp - previous.timestamp > GROUP_GAP_MS;
 			Wrapped wrapped = wrap(message, textMax);
 			int h = wrapped.lines.size() * 9 + 6 + (headers[i] ? 11 : 0) + (i > 0 ? (headers[i] ? 5 : 2) : 0)
-				+ (message.isFailed() ? 11 : 0);
+				+ (message.isFailed() ? 11 : 0) + (newDays[i] ? DAY_HEIGHT : 0);
 			heights[i] = h;
 			total += h;
 		}
@@ -736,7 +1025,8 @@ public final class WhisperView {
 		for (int i = 0; i < messages.size(); i++) {
 			int h = heights[i];
 			if (y + h >= innerY && y < innerY + innerH) {
-				drawMessage(g, conversation, messages.get(i), headers[i], i > 0, innerX + 4, y, areaW, textMax, now);
+				drawMessage(g, conversation, messages.get(i), headers[i], newDays[i], i > 0,
+					innerX + 4, y, areaW, textMax, now, query, innerY, innerY + innerH);
 			}
 			y += h;
 		}
@@ -750,12 +1040,27 @@ public final class WhisperView {
 			int thumbY = trackTop + (int) ((trackH - thumbH) * (1.0 - messageScroll / maxMessageScroll));
 			g.scroller(trackX, trackTop, trackH, thumbY, thumbH);
 		}
+
+		if (now < copiedUntil) {
+			Component copied = Lang.tr("bettertell.copied");
+			int w = font.width(copied) + 10;
+			int cx = innerX + (innerW - w) / 2;
+			int cy = innerY + 4;
+			g.fill(cx, cy, cx + w, cy + 14, 0xFF3F7F3F);
+			g.fill(cx + 1, cy + 1, cx + w - 1, cy + 13, 0xFF1D3B1D);
+			g.text(copied, cx + 5, cy + 3, TEXT, true);
+		}
 	}
 
-	private void drawMessage(Canvas g, Conversation conversation, ChatMessage message, boolean header,
-							 boolean spaced, int x, int y, int areaW, int textMax, long now) {
+	private void drawMessage(Canvas g, Conversation conversation, ChatMessage message, boolean header, boolean newDay,
+							 boolean spaced, int x, int y, int areaW, int textMax, long now, String query,
+							 int clipTop, int clipBottom) {
 		if (spaced) {
 			y += header ? 5 : 2;
+		}
+		if (newDay) {
+			drawDaySeparator(g, x, y + 2, areaW, message.timestamp);
+			y += DAY_HEIGHT;
 		}
 		Wrapped wrapped = wrap(message, textMax);
 		int bubbleW = wrapped.maxLineWidth + 8;
@@ -765,8 +1070,8 @@ public final class WhisperView {
 			Component name = message.outgoing
 				? Lang.tr("bettertell.you")
 				: Component.literal(conversation.playerName());
-			String time = formatTime(message.timestamp);
-			int nameColor = message.outgoing ? NAME_OUT : NAME_IN;
+			String time = TIME_FORMAT.format(Instant.ofEpochMilli(message.timestamp).atZone(ZoneId.systemDefault()));
+			int nameColor = message.outgoing ? bubble.label() : NAME_IN;
 			if (message.outgoing) {
 				int timeW = font.width(time);
 				g.text(name, x + areaW - font.width(name), y, nameColor, true);
@@ -780,15 +1085,22 @@ public final class WhisperView {
 
 		int bubbleH = wrapped.lines.size() * 9 + 6;
 		boolean failed = message.isFailed();
-		int border = failed ? BUBBLE_FAILED_BORDER : message.outgoing ? BUBBLE_OUT_BORDER : BUBBLE_IN_BORDER;
-		int fill = failed ? BUBBLE_FAILED : message.outgoing ? BUBBLE_OUT : BUBBLE_IN;
+		boolean match = !query.isEmpty() && Search.contains(message.text, query);
+		int border = match ? MATCH_BORDER : failed ? BUBBLE_FAILED_BORDER : message.outgoing ? bubble.border() : BUBBLE_IN_BORDER;
+		int fill = failed ? BUBBLE_FAILED : message.outgoing ? bubble.fill() : BUBBLE_IN;
 		g.fill(bubbleX, y, bubbleX + bubbleW, y + bubbleH, border);
 		g.fill(bubbleX + 1, y + 1, bubbleX + bubbleW - 1, y + bubbleH - 1, fill);
+		if (y + bubbleH > clipTop && y < clipBottom) {
+			bubbleHits.add(new BubbleHit(bubbleX, Math.max(y, clipTop), bubbleW, Math.min(y + bubbleH, clipBottom) - Math.max(y, clipTop), message));
+		}
 
 		int color = message.isPending(now) ? TEXT_PENDING : TEXT;
 		int ty = y + 3;
 		for (FormattedCharSequence line : wrapped.lines) {
 			g.text(line, bubbleX + 4, ty, color, true);
+			if (ty >= clipTop && ty + 9 <= clipBottom) {
+				lineHits.add(new LineHit(bubbleX + 4, ty, line));
+			}
 			ty += 9;
 		}
 		if (failed) {
@@ -797,12 +1109,30 @@ public final class WhisperView {
 		}
 	}
 
+	/** "Today", "Yesterday" or the date, between two lines. */
+	private void drawDaySeparator(Canvas g, int x, int y, int areaW, long timestamp) {
+		LocalDate date = day(timestamp);
+		LocalDate today = LocalDate.now();
+		Component label = date.equals(today) ? Lang.tr("bettertell.day.today")
+			: date.equals(today.minusDays(1)) ? Lang.tr("bettertell.day.yesterday")
+			: Component.literal(DATE_FORMAT.format(date));
+		int w = font.width(label);
+		int cx = x + areaW / 2;
+		g.fill(x + 4, y + 4, cx - w / 2 - 6, y + 5, DAY_LINE);
+		g.fill(cx + w / 2 + 6, y + 4, x + areaW - 4, y + 5, DAY_LINE);
+		g.text(label, cx - w / 2, y, TIME, false);
+	}
+
+	private static LocalDate day(long timestamp) {
+		return Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate();
+	}
+
 	private Wrapped wrap(ChatMessage message, int width) {
 		Wrapped cached = wrapCache.get(message);
 		if (cached != null && cached.width == width && cached.text.equals(message.text)) {
 			return cached;
 		}
-		List<FormattedCharSequence> lines = font.split(Component.literal(message.text), width);
+		List<FormattedCharSequence> lines = font.split(withLinks(message.text), width);
 		if (lines.isEmpty()) {
 			lines = List.of(FormattedCharSequence.EMPTY);
 		}
@@ -815,6 +1145,31 @@ public final class WhisperView {
 		return wrapped;
 	}
 
+	/** The message with its links underlined in blue; the link itself rides along as the style's insertion. */
+	private static Component withLinks(String text) {
+		Matcher matcher = URL.matcher(text);
+		if (!matcher.find()) {
+			return Component.literal(text);
+		}
+		MutableComponent result = Component.empty();
+		int last = 0;
+		do {
+			if (matcher.start() > last) {
+				result.append(Component.literal(text.substring(last, matcher.start())));
+			}
+			String url = matcher.group();
+			result.append(Component.literal(url).withStyle(Style.EMPTY
+				.withColor(TextColor.fromRgb(LINK))
+				.withUnderlined(true)
+				.withInsertion(url)));
+			last = matcher.end();
+		} while (matcher.find());
+		if (last < text.length()) {
+			result.append(Component.literal(text.substring(last)));
+		}
+		return result;
+	}
+
 	private void drawCentered(Canvas g, Component text, int centerX, int centerY, int maxWidth) {
 		List<FormattedCharSequence> lines = font.split(text, maxWidth);
 		int y = centerY - lines.size() * 9 / 2;
@@ -822,10 +1177,5 @@ public final class WhisperView {
 			g.centeredText(line, centerX, y, 0xFF9F9F9F);
 			y += 9;
 		}
-	}
-
-	private static String formatTime(long timestamp) {
-		var zoned = Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault());
-		return zoned.toLocalDate().equals(LocalDate.now()) ? TIME_FORMAT.format(zoned) : DATE_TIME_FORMAT.format(zoned);
 	}
 }

@@ -62,6 +62,12 @@ public final class Messages {
 		};
 	}
 
+	/** A colour's name in the player's language, drawn in that colour. */
+	public Component colorName(Player player, String color) {
+		return get(player, "color." + color).color(net.kyori.adventure.text.format.NamedTextColor.NAMES.valueOr(color,
+			net.kyori.adventure.text.format.NamedTextColor.GREEN));
+	}
+
 	public String raw(Player player, String key) {
 		String language = languageOf(player);
 		String text = tables.getOrDefault(language, Map.of()).get(key);

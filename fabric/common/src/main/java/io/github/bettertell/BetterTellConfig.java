@@ -25,8 +25,14 @@ public final class BetterTellConfig {
 	public boolean sound = true;
 	/** Language of the window: "auto" follows the game, or "en_us", "pt_br", "es_es". */
 	public String language = "auto";
-	/** Colours of the window: "light" (classic inventory grey) or "dark". */
+	/** Colours of the window: "light" (classic inventory grey), "dark" or "ocean". */
 	public String theme = "light";
+	/** Colour of your own message bubbles: green, blue, purple, orange, pink, cyan, red or gold. */
+	public String bubbleColor = "green";
+	/** Keep conversations in config/bettertell/history so they survive closing the game. */
+	public boolean saveHistory = true;
+	/** Show the number of unread messages in a corner of the screen. */
+	public boolean hudCounter = true;
 
 	private static BetterTellConfig instance;
 
@@ -49,8 +55,11 @@ public final class BetterTellConfig {
 					if (cfg.language == null || !Lang.CHOICES.contains(cfg.language)) {
 						cfg.language = "auto";
 					}
-					if (!"dark".equals(cfg.theme)) {
+					if (!io.github.bettertell.gui.Theme.NAMES.contains(cfg.theme)) {
 						cfg.theme = "light";
+					}
+					if (!io.github.bettertell.gui.BubbleColor.NAMES.contains(cfg.bubbleColor)) {
+						cfg.bubbleColor = "green";
 					}
 					return cfg;
 				}

@@ -8,14 +8,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 /** {@link Canvas} over the 1.21.1 GuiGraphics. */
-final class CanvasImpl implements Canvas {
+public final class CanvasImpl implements Canvas {
 	private static final ResourceLocation SCROLLER = ResourceLocation.withDefaultNamespace("widget/scroller");
 	private static final ResourceLocation SCROLLER_BACKGROUND = ResourceLocation.withDefaultNamespace("widget/scroller_background");
 
 	private final GuiGraphics g;
 	private final Font font;
 
-	CanvasImpl(GuiGraphics g, Font font) {
+	public CanvasImpl(GuiGraphics g, Font font) {
 		this.g = g;
 		this.font = font;
 	}

@@ -7,8 +7,51 @@ import java.util.UUID;
 
 /** One player's conversation with another player. */
 public final class Conversation {
-	/** @param failed true for a message we tried to send that never reached the other player */
-	public record Message(boolean outgoing, String text, long timestamp, boolean failed) {
+	/** What happened to a message we sent. */
+	public enum Status { SENT, FAILED, QUEUED }
+
+	public static final class Message {
+		private final boolean outgoing;
+		private final String text;
+		private final long timestamp;
+		private Status status;
+
+		public Message(boolean outgoing, String text, long timestamp, Status status) {
+			this.outgoing = outgoing;
+			this.text = text;
+			this.timestamp = timestamp;
+			this.status = status;
+		}
+
+		public boolean outgoing() {
+			return outgoing;
+		}
+
+		public String text() {
+			return text;
+		}
+
+		public long timestamp() {
+			return timestamp;
+		}
+
+		public Status status() {
+			return status;
+		}
+
+		/** A message we tried to send that never reached the other player. */
+		public boolean failed() {
+			return status == Status.FAILED;
+		}
+
+		/** A message waiting for the other player to join. */
+		public boolean queued() {
+			return status == Status.QUEUED;
+		}
+
+		void setStatus(Status status) {
+			this.status = status;
+		}
 	}
 
 	private final UUID otherId;
@@ -16,6 +59,8 @@ public final class Conversation {
 	private final List<Message> messages = new ArrayList<>();
 	private int unread;
 	private long lastActivity = System.currentTimeMillis();
+	private boolean pinned;
+	private boolean muted;
 
 	Conversation(UUID otherId, String otherName) {
 		this.otherId = otherId;
@@ -46,8 +91,27 @@ public final class Conversation {
 		return lastActivity;
 	}
 
-	public void markRead() {
+	public boolean pinned() {
+		return pinned;
+	}
+
+	public boolean muted() {
+		return muted;
+	}
+
+	void setPinned(boolean pinned) {
+		this.pinned = pinned;
+	}
+
+	void setMuted(boolean muted) {
+		this.muted = muted;
+	}
+
+	/** Returns true if there was anything unread. */
+	public boolean markRead() {
+		boolean had = unread > 0;
 		unread = 0;
+		return had;
 	}
 
 	void add(Message message, boolean countUnread, int limit) {
@@ -58,6 +122,16 @@ public final class Conversation {
 		if (countUnread) {
 			unread++;
 		}
-		lastActivity = message.timestamp();
+		lastActivity = Math.max(lastActivity, message.timestamp());
+	}
+
+	/** Restores what the history file holds. */
+	void restore(List<Message> saved, int unread, long lastActivity, boolean pinned, boolean muted) {
+		messages.clear();
+		messages.addAll(saved);
+		this.unread = unread;
+		this.lastActivity = lastActivity;
+		this.pinned = pinned;
+		this.muted = muted;
 	}
 }

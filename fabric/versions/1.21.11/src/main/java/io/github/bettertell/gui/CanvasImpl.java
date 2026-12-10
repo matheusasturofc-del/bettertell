@@ -9,14 +9,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 
 /** {@link Canvas} over the 1.21.11 GuiGraphics. */
-final class CanvasImpl implements Canvas {
+public final class CanvasImpl implements Canvas {
 	private static final Identifier SCROLLER = Identifier.withDefaultNamespace("widget/scroller");
 	private static final Identifier SCROLLER_BACKGROUND = Identifier.withDefaultNamespace("widget/scroller_background");
 
 	private final GuiGraphics g;
 	private final Font font;
 
-	CanvasImpl(GuiGraphics g, Font font) {
+	public CanvasImpl(GuiGraphics g, Font font) {
 		this.g = g;
 		this.font = font;
 	}

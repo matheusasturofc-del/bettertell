@@ -38,6 +38,7 @@ public final class WhisperScreen extends Screen implements WidgetHost {
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		view.render(new CanvasImpl(g, font), mouseX, mouseY);
 		super.render(g, mouseX, mouseY, partialTick);
+		view.renderOverlay(new CanvasImpl(g, font), mouseX, mouseY);
 	}
 
 	@Override
@@ -47,7 +48,11 @@ public final class WhisperScreen extends Screen implements WidgetHost {
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		return super.mouseClicked(mouseX, mouseY, button) || view.mouseClicked(mouseX, mouseY);
+		if (view.menuContains(mouseX, mouseY)) {
+			return view.mouseClicked(mouseX, mouseY, button);
+		}
+		view.dismissMenu(mouseX, mouseY);
+		return super.mouseClicked(mouseX, mouseY, button) || view.mouseClicked(mouseX, mouseY, button);
 	}
 
 	@Override

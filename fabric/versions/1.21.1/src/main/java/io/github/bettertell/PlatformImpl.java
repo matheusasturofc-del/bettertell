@@ -4,11 +4,13 @@ import io.github.bettertell.gui.Skins;
 import io.github.bettertell.gui.WhisperScreen;
 import io.github.bettertell.gui.WhisperToast;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -58,5 +60,19 @@ final class PlatformImpl implements Platform {
 	@Override
 	public void playMessageSound() {
 		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING, 1.8f));
+	}
+
+	@Override
+	public void openLink(String url) {
+		try {
+			ConfirmLinkScreen.confirmLinkNow(Minecraft.getInstance().screen, URI.create(url));
+		} catch (IllegalArgumentException e) {
+			BetterTellCore.LOGGER.debug("Not a link: {}", url);
+		}
+	}
+
+	@Override
+	public void copyToClipboard(String text) {
+		Minecraft.getInstance().keyboardHandler.setClipboard(text);
 	}
 }

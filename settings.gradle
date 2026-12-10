@@ -10,3 +10,12 @@ pluginManagement {
 }
 
 rootProject.name = 'bettertell'
+
+// One Gradle project per Minecraft version, in versions/<minecraft version>.
+// Code shared by every version lives in common/ and is compiled into each of them.
+file('versions').eachDir { dir ->
+	if (new File(dir, 'build.gradle').exists()) {
+		include ":${dir.name}"
+		project(":${dir.name}").projectDir = dir
+	}
+}

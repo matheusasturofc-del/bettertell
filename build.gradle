@@ -1,53 +1,14 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
 }
 
-version = project.version
-group = project.group
-
-base {
-	archivesName = project.archives_base_name
-}
-
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-}
-
-processResources {
-	def version = project.version
-	inputs.property "version", version
-
-	filesMatching("fabric.mod.json") {
-		expand "version": version
-	}
-}
-
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
-	it.options.encoding = "UTF-8"
-}
-
-java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
-}
-
-jar {
-	def projectName = project.name
-	inputs.property "projectName", projectName
-	from("LICENSE") {
-		rename { "${it}_$projectName" }
-	}
-}
-
-dependencies {
-	testImplementation platform("org.junit:junit-bom:5.13.4")
-	testImplementation "org.junit.jupiter:junit-jupiter"
-	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-}
-
-test {
-	useJUnitPlatform()
+// ./gradlew buildAll  -> builds every version and copies the jars into releases/
+tasks.register('buildAll', Copy) {
+	group = 'build'
+	description = 'Builds BetterTell for every Minecraft version and copies the jars into releases/.'
+	subprojects.each { p -> dependsOn("${p.path}:build") }
+	subprojects.each { p -> from(p.layout.buildDirectory.dir('libs')) { include '*.jar'; exclude '*-sources.jar' } }
+	into layout.projectDirectory.dir('releases')
+	doFirst { delete fileTree(layout.projectDirectory.dir('releases')) { include '*.jar' } }
 }

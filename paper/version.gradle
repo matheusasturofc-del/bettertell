@@ -1,38 +1,41 @@
-// Shared by every versions/<mc>/build.gradle, applied after the Loom plugin.
+// Shared by every paper/versions/<mc>/build.gradle.
+
+apply plugin: 'java'
+
+repositories {
+	maven {
+		name = 'PaperMC'
+		url = 'https://repo.papermc.io/repository/maven-public/'
+	}
+	mavenCentral()
+}
+
+dependencies {
+	compileOnly "io.papermc.paper:paper-api:${project.paper_api_version}"
+}
 
 version = "${rootProject.mod_version}+mc${project.minecraft_version}"
 group = rootProject.maven_group
 
 base {
-	archivesName = rootProject.archives_base_name
+	archivesName = "${rootProject.archives_base_name}-paper"
 }
 
-def common = rootProject.file('common')
+def common = rootProject.file('paper/common')
 
 sourceSets {
 	main {
 		java.srcDir new File(common, 'src/main/java')
+		// paper_ui=dialog (1.21.6+, native dialogs) or book (older versions)
+		java.srcDir rootProject.file("paper/ui/${project.paper_ui}/src/main/java")
 		resources.srcDir new File(common, 'src/main/resources')
 	}
-	test {
-		java.srcDir new File(common, 'src/test/java')
-	}
-}
-
-dependencies {
-	testImplementation platform("org.junit:junit-bom:5.13.4")
-	testImplementation "org.junit.jupiter:junit-jupiter"
-	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-}
-
-test {
-	useJUnitPlatform()
 }
 
 processResources {
-	def props = [version: project.version, minecraft_dependency: project.minecraft_dependency, java_version: project.java_version]
+	def props = [version: project.version, api_version: project.plugin_api_version]
 	inputs.properties props
-	filesMatching("fabric.mod.json") {
+	filesMatching("plugin.yml") {
 		expand props
 	}
 }

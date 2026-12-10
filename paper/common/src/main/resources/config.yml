@@ -1,0 +1,20 @@
+# BetterTell (Paper) - private messages in a native window, nothing to install on the client.
+
+# Watch the vanilla /tell, /msg, /w and /whisper commands so their messages also show in the window.
+capture-vanilla-commands: true
+
+# Command used to deliver messages typed in the window (another plugin's /msg is fine too).
+send-command: tell
+
+# Language used when a player has not picked one: auto (follows each player's game language), en, pt or es.
+default-language: auto
+
+# What a player gets when someone whispers to them (each player can turn alerts off in the window).
+notify:
+  sound: true
+  action-bar: true
+  # A clickable "[Open conversation]" line under the whisper in chat.
+  chat-button: true
+
+# How many messages to keep per conversation (in memory, cleared on restart).
+history-size: 100

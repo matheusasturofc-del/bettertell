@@ -1,0 +1,56 @@
+// Shared by every fabric/versions/<mc>/build.gradle, applied after the Loom plugin.
+
+version = "${rootProject.mod_version}+mc${project.minecraft_version}"
+group = rootProject.maven_group
+
+base {
+	archivesName = "${rootProject.archives_base_name}-fabric"
+}
+
+def common = rootProject.file('fabric/common')
+
+sourceSets {
+	main {
+		java.srcDir new File(common, 'src/main/java')
+		resources.srcDir new File(common, 'src/main/resources')
+	}
+	test {
+		java.srcDir new File(common, 'src/test/java')
+	}
+}
+
+dependencies {
+	testImplementation platform("org.junit:junit-bom:5.13.4")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+}
+
+processResources {
+	def props = [version: project.version, minecraft_dependency: project.minecraft_dependency, java_version: project.java_version]
+	inputs.properties props
+	filesMatching("fabric.mod.json") {
+		expand props
+	}
+}
+
+def javaVersion = Integer.parseInt(project.java_version)
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = javaVersion
+	it.options.encoding = "UTF-8"
+}
+
+java {
+	sourceCompatibility = JavaVersion.toVersion(javaVersion)
+	targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+jar {
+	from(rootProject.file("LICENSE")) {
+		rename { "${it}_bettertell" }
+	}
+}

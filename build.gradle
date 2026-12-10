@@ -3,12 +3,26 @@ plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
 }
 
-// ./gradlew buildAll  -> builds every version and copies the jars into releases/
-tasks.register('buildAll', Copy) {
+// ./gradlew buildAll  -> builds every Fabric and Paper version and copies the jars into
+// releases/fabric and releases/paper.
+tasks.register('buildAll') {
 	group = 'build'
-	description = 'Builds BetterTell for every Minecraft version and copies the jars into releases/.'
-	subprojects.each { p -> dependsOn("${p.path}:build") }
-	subprojects.each { p -> from(p.layout.buildDirectory.dir('libs')) { include '*.jar'; exclude '*-sources.jar' } }
-	into layout.projectDirectory.dir('releases')
-	doFirst { delete fileTree(layout.projectDirectory.dir('releases')) { include '*.jar' } }
+	description = 'Builds BetterTell for every version and copies the jars into releases/.'
+	def sides = ['fabric', 'paper']
+	sides.each { side ->
+		subprojects.findAll { it.name.startsWith("${side}-") }.each { p -> dependsOn("${p.path}:build") }
+	}
+	doLast {
+		sides.each { side ->
+			def out = layout.projectDirectory.dir("releases/${side}").asFile
+			out.mkdirs()
+			project.delete(project.fileTree(out) { include '*.jar' })
+			subprojects.findAll { it.name.startsWith("${side}-") }.each { p ->
+				project.copy {
+					from(p.layout.buildDirectory.dir('libs')) { include "bettertell-${side}-${rootProject.mod_version}+*.jar"; exclude '*-sources.jar', '*-dev.jar' }
+					into out
+				}
+			}
+		}
+	}
 }

@@ -11,11 +11,17 @@ pluginManagement {
 
 rootProject.name = 'bettertell'
 
-// One Gradle project per Minecraft version, in versions/<minecraft version>.
-// Code shared by every version lives in common/ and is compiled into each of them.
-file('versions').eachDir { dir ->
-	if (new File(dir, 'build.gradle').exists()) {
-		include ":${dir.name}"
-		project(":${dir.name}").projectDir = dir
+// fabric/versions/<mc>  -> client mod, project ":fabric-<mc>"
+// paper/versions/<mc>   -> server plugin, project ":paper-<mc>"
+// Code shared by every version of a side lives in fabric/common and paper/common.
+['fabric', 'paper'].each { side ->
+	def versions = file("${side}/versions")
+	if (versions.isDirectory()) {
+		versions.eachDir { dir ->
+			if (new File(dir, 'build.gradle').exists()) {
+				include ":${side}-${dir.name}"
+				project(":${side}-${dir.name}").projectDir = dir
+			}
+		}
 	}
 }

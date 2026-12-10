@@ -2,7 +2,7 @@ plugins {
 	id 'net.fabricmc.fabric-loom-remap'
 }
 
-apply from: rootProject.file('gradle/version.gradle')
+apply from: rootProject.file('fabric/version.gradle')
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

@@ -1,0 +1,11 @@
+name: BetterTell
+version: '${version}'
+main: io.github.bettertell.paper.BetterTellPlugin
+api-version: '${api_version}'
+description: Private messages (/tell, /msg, /w) in a native chat window. Server-side only, players install nothing.
+authors: [matheusasturofc-del]
+website: https://github.com/matheusasturofc-del/bettertell
+permissions:
+  bettertell.use:
+    description: Open the private message window and send messages from it.
+    default: true

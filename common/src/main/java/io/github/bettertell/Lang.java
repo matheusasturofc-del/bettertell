@@ -64,7 +64,7 @@ public final class Lang {
 
 	private static Map<String, String> load(String language) {
 		Map<String, String> map = new HashMap<>();
-		String path = "/assets/" + BetterTellClient.MOD_ID + "/lang/" + language + ".json";
+		String path = "/assets/" + BetterTellCore.MOD_ID + "/lang/" + language + ".json";
 		try (InputStream in = Lang.class.getResourceAsStream(path)) {
 			if (in == null) {
 				return map;
@@ -72,7 +72,7 @@ public final class Lang {
 			JsonObject json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
 			json.entrySet().forEach(e -> map.put(e.getKey(), e.getValue().getAsString()));
 		} catch (Exception e) {
-			BetterTellClient.LOGGER.warn("Could not read {}", path, e);
+			BetterTellCore.LOGGER.warn("Could not read {}", path, e);
 		}
 		return map;
 	}

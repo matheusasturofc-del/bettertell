@@ -1,7 +1,6 @@
 package io.github.bettertell.chat;
 
-import com.mojang.authlib.GameProfile;
-import net.minecraft.client.Minecraft;
+import io.github.bettertell.Platform;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.PlayerChatMessage;
@@ -18,13 +17,17 @@ public final class WhisperDetector {
 	private WhisperDetector() {
 	}
 
-	/** A signed or unsigned player chat message: vanilla /tell, /msg and /w arrive this way. */
-	public static Optional<Whisper> fromChat(Component message, PlayerChatMessage signed, GameProfile sender, ChatType.Bound params) {
+	/**
+	 * A signed or unsigned player chat message: vanilla /tell, /msg and /w arrive this way.
+	 *
+	 * @param senderName the sender's profile name, or null when the server did not say
+	 */
+	public static Optional<Whisper> fromChat(Component message, PlayerChatMessage signed, String senderName, ChatType.Bound params) {
 		Optional<ResourceKey<ChatType>> type = params == null ? Optional.empty() : params.chatType().unwrapKey();
 		if (type.isPresent()) {
 			ResourceKey<ChatType> key = type.get();
 			if (key.equals(ChatType.MSG_COMMAND_INCOMING)) {
-				String name = sender != null && sender.name() != null ? sender.name() : params.name().getString();
+				String name = senderName != null ? senderName : params.name().getString();
 				return Optional.of(new Whisper(name, content(message, signed), false));
 			}
 			if (key.equals(ChatType.MSG_COMMAND_OUTGOING)) {
@@ -51,7 +54,7 @@ public final class WhisperDetector {
 				return Optional.of(new Whisper(argString(args[0]), argString(args[1]), KEY_OUTGOING.equals(key)));
 			}
 		}
-		return WhisperParser.parse(message.getString(), ownName());
+		return WhisperParser.parse(message.getString(), Platform.get().ownName());
 	}
 
 	private static String content(Component message, PlayerChatMessage signed) {
@@ -69,10 +72,5 @@ public final class WhisperDetector {
 
 	private static String argString(Object arg) {
 		return arg instanceof Component component ? component.getString() : String.valueOf(arg);
-	}
-
-	private static String ownName() {
-		Minecraft mc = Minecraft.getInstance();
-		return mc.player != null ? mc.player.getGameProfile().name() : null;
 	}
 }

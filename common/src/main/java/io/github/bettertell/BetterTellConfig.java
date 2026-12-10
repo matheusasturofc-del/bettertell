@@ -50,7 +50,7 @@ public final class BetterTellConfig {
 					return cfg;
 				}
 			} catch (Exception e) {
-				BetterTellClient.LOGGER.warn("Could not read {}, using defaults", FILE, e);
+				BetterTellCore.LOGGER.warn("Could not read {}, using defaults", FILE, e);
 			}
 		}
 		BetterTellConfig cfg = new BetterTellConfig();
@@ -65,7 +65,7 @@ public final class BetterTellConfig {
 				GSON.toJson(this, writer);
 			}
 		} catch (IOException e) {
-			BetterTellClient.LOGGER.warn("Could not save {}", FILE, e);
+			BetterTellCore.LOGGER.warn("Could not save {}", FILE, e);
 		}
 	}
 }

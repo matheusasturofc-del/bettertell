@@ -38,5 +38,17 @@
 	"command.language-set": "<gray>BetterTell language: <white><language></white></gray>",
 	"command.usage": "<gray>Usage: /bettertell [player] | /bettertell lang <auto|en|pt|es></gray>",
 	"book.line.incoming": "<dark_gray><time></dark_gray> <dark_aqua><player>:</dark_aqua> <black><message></black>",
-	"book.line.outgoing": "<dark_gray><time></dark_gray> <dark_green>You:</dark_green> <black><message></black>"
+	"book.line.outgoing": "<dark_gray><time></dark_gray> <dark_green>You:</dark_green> <black><message></black>",
+	"line.outgoing-failed": "<dark_gray><time></dark_gray> <green>You:</green> <gray><message></gray> <red>✘ Not delivered</red>",
+	"book.line.outgoing-failed": "<dark_gray><time></dark_gray> <dark_green>You:</dark_green> <dark_gray><message></dark_gray> <dark_red>✘ Not delivered</dark_red>",
+	"conversation.blocked-offline": "<red>⚠ <player> is not online, so you can't send messages right now.</red>",
+	"book.blocked-offline": "<dark_red>⚠ You can't send messages right now.</dark_red>",
+	"list.people": "<gray>On the server (<count>): click a player to chat.</gray>",
+	"list.people-pages": "<gray>On the server (<count>), page <page>/<pages>: click a player to chat.</gray>",
+	"list.people-none": "<gray>Nobody else is online right now.</gray>",
+	"list.person": "<green>+</green> <player>",
+	"list.person-tooltip": "Chat with <player>",
+	"list.previous": "◀ Previous",
+	"list.next": "Next ▶",
+	"book.people-header": "<bold>On the server</bold>"
 }

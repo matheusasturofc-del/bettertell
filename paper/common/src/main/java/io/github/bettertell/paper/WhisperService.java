@@ -27,6 +27,10 @@ public final class WhisperService {
 	public boolean send(Player from, String targetName, String text) {
 		Player to = Bukkit.getPlayerExact(targetName);
 		if (to == null) {
+			String failed = text.strip();
+			if (!failed.isEmpty()) {
+				plugin.store().recordFailed(from.getUniqueId(), targetName, failed);
+			}
 			from.sendMessage(plugin.messages().get(from, "error.offline", Messages.text("player", targetName)));
 			return false;
 		}

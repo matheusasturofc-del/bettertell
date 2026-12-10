@@ -22,5 +22,14 @@
 	"bettertell.toast.title": "%s whispers",
 	"bettertell.toast.title.many": "%s whispers (%s)",
 	"bettertell.button.language": "Language: %s",
-	"bettertell.language.auto": "Automatic (game)"
+	"bettertell.language.auto": "Automatic (game)",
+	"bettertell.failed": "✘ Not delivered",
+	"bettertell.blocked": "⚠ You can't send messages to %s",
+	"bettertell.blocked.reason": "Server: %s",
+	"bettertell.button.close": "Close window",
+	"bettertell.button.theme": "Theme: %s",
+	"bettertell.theme.light": "Light",
+	"bettertell.theme.dark": "Dark",
+	"bettertell.people.none": "Nobody else online",
+	"bettertell.people.tooltip": "Players on the server: click one to chat"
 }

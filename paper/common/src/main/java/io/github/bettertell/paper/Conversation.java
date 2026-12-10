@@ -7,7 +7,8 @@ import java.util.UUID;
 
 /** One player's conversation with another player. */
 public final class Conversation {
-	public record Message(boolean outgoing, String text, long timestamp) {
+	/** @param failed true for a message we tried to send that never reached the other player */
+	public record Message(boolean outgoing, String text, long timestamp, boolean failed) {
 	}
 
 	private final UUID otherId;

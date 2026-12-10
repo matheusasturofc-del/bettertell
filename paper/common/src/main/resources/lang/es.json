@@ -38,5 +38,17 @@
 	"command.language-set": "<gray>Idioma de BetterTell: <white><language></white></gray>",
 	"command.usage": "<gray>Uso: /bettertell [jugador] | /bettertell lang <auto|en|pt|es></gray>",
 	"book.line.incoming": "<dark_gray><time></dark_gray> <dark_aqua><player>:</dark_aqua> <black><message></black>",
-	"book.line.outgoing": "<dark_gray><time></dark_gray> <dark_green>Tú:</dark_green> <black><message></black>"
+	"book.line.outgoing": "<dark_gray><time></dark_gray> <dark_green>Tú:</dark_green> <black><message></black>",
+	"line.outgoing-failed": "<dark_gray><time></dark_gray> <green>Tú:</green> <gray><message></gray> <red>✘ No entregado</red>",
+	"book.line.outgoing-failed": "<dark_gray><time></dark_gray> <dark_green>Tú:</dark_green> <dark_gray><message></dark_gray> <dark_red>✘ No entregado</dark_red>",
+	"conversation.blocked-offline": "<red>⚠ <player> no está conectado, así que no puedes enviarle mensajes ahora.</red>",
+	"book.blocked-offline": "<dark_red>⚠ No puedes enviar mensajes ahora.</dark_red>",
+	"list.people": "<gray>En el servidor (<count>): haz clic en un jugador para chatear.</gray>",
+	"list.people-pages": "<gray>En el servidor (<count>), página <page>/<pages>: haz clic en un jugador para chatear.</gray>",
+	"list.people-none": "<gray>No hay nadie más conectado ahora.</gray>",
+	"list.person": "<green>+</green> <player>",
+	"list.person-tooltip": "Chatear con <player>",
+	"list.previous": "◀ Anterior",
+	"list.next": "Siguiente ▶",
+	"book.people-header": "<bold>En el servidor</bold>"
 }

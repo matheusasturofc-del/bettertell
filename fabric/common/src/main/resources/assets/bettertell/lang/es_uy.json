@@ -22,5 +22,14 @@
 	"bettertell.status.offline": "Desconectado",
 	"bettertell.you": "Tú",
 	"bettertell.toast.title": "%s te susurra",
-	"bettertell.toast.title.many": "%s te susurra (%s)"
+	"bettertell.toast.title.many": "%s te susurra (%s)",
+	"bettertell.failed": "✘ No entregado",
+	"bettertell.blocked": "⚠ No puedes enviar mensajes a %s",
+	"bettertell.blocked.reason": "Servidor: %s",
+	"bettertell.button.close": "Cerrar ventana",
+	"bettertell.button.theme": "Tema: %s",
+	"bettertell.theme.light": "Claro",
+	"bettertell.theme.dark": "Oscuro",
+	"bettertell.people.none": "No hay nadie más conectado",
+	"bettertell.people.tooltip": "Jugadores en el servidor: haz clic en uno para chatear"
 }

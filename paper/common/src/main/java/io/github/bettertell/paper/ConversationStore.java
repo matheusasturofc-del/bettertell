@@ -44,10 +44,21 @@ public final class ConversationStore {
 		return list;
 	}
 
+	/**
+	 * Records, on the sender's side only, a message that could not be delivered. Only for a conversation
+	 * that already exists, so a typo in a name does not start a new one.
+	 */
+	public void recordFailed(UUID owner, String otherName, String text) {
+		Conversation conversation = findByName(owner, otherName);
+		if (conversation != null) {
+			conversation.add(new Conversation.Message(true, text, System.currentTimeMillis(), true), false, historySize);
+		}
+	}
+
 	/** Records a message on both sides. */
 	public void record(UUID from, String fromName, UUID to, String toName, String text, boolean countUnread) {
 		long now = System.currentTimeMillis();
-		get(from, to, toName).add(new Conversation.Message(true, text, now), false, historySize);
-		get(to, from, fromName).add(new Conversation.Message(false, text, now), countUnread, historySize);
+		get(from, to, toName).add(new Conversation.Message(true, text, now, false), false, historySize);
+		get(to, from, fromName).add(new Conversation.Message(false, text, now, false), countUnread, historySize);
 	}
 }

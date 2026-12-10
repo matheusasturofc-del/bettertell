@@ -25,6 +25,8 @@ public final class BetterTellConfig {
 	public boolean sound = true;
 	/** Language of the window: "auto" follows the game, or "en_us", "pt_br", "es_es". */
 	public String language = "auto";
+	/** Colours of the window: "light" (classic inventory grey) or "dark". */
+	public String theme = "light";
 
 	private static BetterTellConfig instance;
 
@@ -46,6 +48,9 @@ public final class BetterTellConfig {
 					cfg.command = cfg.command.trim().replaceFirst("^/", "");
 					if (cfg.language == null || !Lang.CHOICES.contains(cfg.language)) {
 						cfg.language = "auto";
+					}
+					if (!"dark".equals(cfg.theme)) {
+						cfg.theme = "light";
 					}
 					return cfg;
 				}

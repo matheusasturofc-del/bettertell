@@ -69,6 +69,21 @@ public final class Conversation {
 		add(new ChatMessage(true, text, System.currentTimeMillis(), false));
 	}
 
+	/**
+	 * The newest message we sent, if the server refused it: while it is, the window warns that messages
+	 * to this player are not getting through. Messages still waiting for an answer are skipped.
+	 */
+	public ChatMessage refusedMessage() {
+		long now = System.currentTimeMillis();
+		for (int i = messages.size() - 1; i >= 0; i--) {
+			ChatMessage message = messages.get(i);
+			if (message.outgoing && !message.isPending(now)) {
+				return message.isFailed() ? message : null;
+			}
+		}
+		return null;
+	}
+
 	public void clear() {
 		messages.clear();
 		unread = 0;

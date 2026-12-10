@@ -22,5 +22,14 @@
 	"bettertell.toast.title": "%s sussurrou",
 	"bettertell.toast.title.many": "%s sussurrou (%s)",
 	"bettertell.button.language": "Idioma: %s",
-	"bettertell.language.auto": "Automático (jogo)"
+	"bettertell.language.auto": "Automático (jogo)",
+	"bettertell.failed": "✘ Não entregue",
+	"bettertell.blocked": "⚠ Não é possível enviar mensagens a %s",
+	"bettertell.blocked.reason": "Servidor: %s",
+	"bettertell.button.close": "Fechar janela",
+	"bettertell.button.theme": "Tema: %s",
+	"bettertell.theme.light": "Claro",
+	"bettertell.theme.dark": "Escuro",
+	"bettertell.people.none": "Ninguém mais online",
+	"bettertell.people.tooltip": "Jogadores no servidor: clique num para conversar"
 }

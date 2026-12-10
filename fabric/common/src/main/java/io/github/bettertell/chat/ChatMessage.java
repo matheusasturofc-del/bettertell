@@ -10,6 +10,8 @@ public final class ChatMessage {
 	public String text;
 	/** False while a message we sent from the window has not been echoed back by the server yet. */
 	public boolean confirmed;
+	/** What the server answered when it refused a message we sent, or null if nothing went wrong. */
+	public String failure;
 
 	public ChatMessage(boolean outgoing, String text, long timestamp, boolean confirmed) {
 		this.outgoing = outgoing;
@@ -19,6 +21,10 @@ public final class ChatMessage {
 	}
 
 	public boolean isPending(long now) {
-		return !confirmed && now - timestamp < PENDING_TIMEOUT_MS;
+		return !confirmed && failure == null && now - timestamp < PENDING_TIMEOUT_MS;
+	}
+
+	public boolean isFailed() {
+		return failure != null;
 	}
 }

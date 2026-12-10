@@ -41,7 +41,15 @@ final class WhisperListener implements Listener {
 		Player from = event.getPlayer();
 		Player to = Bukkit.getPlayerExact(parts[1]);
 		String text = parts[2].strip();
-		if (to == null || to.equals(from) || text.isEmpty()) {
+		if (text.isEmpty()) {
+			return;
+		}
+		if (to == null) {
+			// The game answers with its own error; the conversation shows the message as not delivered.
+			plugin.store().recordFailed(from.getUniqueId(), parts[1], text);
+			return;
+		}
+		if (to.equals(from)) {
 			return;
 		}
 		plugin.whispers().recorded(from, to, text);

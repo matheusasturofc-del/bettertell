@@ -83,6 +83,11 @@ public final class WhisperScreen extends Screen implements WidgetHost {
 	}
 
 	@Override
+	public void close() {
+		onClose();
+	}
+
+	@Override
 	public AbstractWidget languageButton(int x, int y, Tooltip tooltip, Runnable onPress) {
 		SpriteIconButton button = SpriteIconButton.builder(Component.empty(), b -> onPress.run(), true)
 			.sprite(LANGUAGE_ICON, 15, 15)

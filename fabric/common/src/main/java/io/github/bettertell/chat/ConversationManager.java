@@ -69,6 +69,28 @@ public final class ConversationManager {
 		return conversation;
 	}
 
+	/**
+	 * The server refused a message: marks the newest message sent from the window in the last few seconds
+	 * as not delivered. Returns false when nothing was waiting for an answer.
+	 */
+	public boolean refuseLatestPending(String reason) {
+		long now = System.currentTimeMillis();
+		ChatMessage latest = null;
+		for (Conversation conversation : current().values()) {
+			for (ChatMessage message : conversation.messages()) {
+				if (message.outgoing && message.isPending(now) && now - message.timestamp <= DeliveryFailure.WINDOW_MS
+					&& (latest == null || message.timestamp >= latest.timestamp)) {
+					latest = message;
+				}
+			}
+		}
+		if (latest == null) {
+			return false;
+		}
+		latest.failure = reason;
+		return true;
+	}
+
 	public void sentFromWindow(String playerName, String text) {
 		getOrCreate(playerName).addOutgoingPending(text);
 	}

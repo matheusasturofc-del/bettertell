@@ -3,6 +3,7 @@ package io.github.bettertell.gui;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -82,6 +83,16 @@ public final class WhisperScreen extends Screen implements WidgetHost {
 	@Override
 	public void rebuild() {
 		rebuildWidgets();
+	}
+
+	@Override
+	public void close() {
+		onClose();
+	}
+
+	@Override
+	public void noTextShadow(EditBox box) {
+		box.setTextShadow(false);
 	}
 
 	@Override

@@ -40,7 +40,7 @@ public final class BetterTellClient implements ClientModInitializer {
 		ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signed, sender, params, timestamp) ->
 			BetterTellCore.handle(WhisperDetector.fromChat(message, signed, sender != null ? sender.name() : null, params)));
 		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) ->
-			overlay || BetterTellCore.handle(WhisperDetector.fromGame(message)));
+			overlay || BetterTellCore.handleGame(message));
 
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> {
 			ServerData server = handler.getServerData();

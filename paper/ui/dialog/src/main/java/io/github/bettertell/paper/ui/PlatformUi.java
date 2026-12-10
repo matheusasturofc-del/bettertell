@@ -32,6 +32,7 @@ public final class PlatformUi implements MessageUi {
 
 	private static final int MAX_CONVERSATION_BUTTONS = 20;
 	private static final int SHOWN_MESSAGES = 12;
+	private static final int PEOPLE_PER_PAGE = 8;
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM HH:mm");
 	private static final ClickCallback.Options CALLBACK_OPTIONS = ClickCallback.Options.builder()
@@ -47,11 +48,27 @@ public final class PlatformUi implements MessageUi {
 
 	@Override
 	public void openList(Player player) {
+		openList(player, 0);
+	}
+
+	/** @param peoplePage page of the "players on the server" row */
+	private void openList(Player player, int peoplePage) {
 		Messages m = plugin.messages();
 		List<Conversation> conversations = plugin.store().list(player.getUniqueId());
+		List<Conversation> shown = conversations.subList(0, Math.min(MAX_CONVERSATION_BUTTONS, conversations.size()));
+
+		// Players on the server that are not in the list yet, a page at a time
+		List<Player> people = new ArrayList<>();
+		for (Player online : MessageUi.onlinePlayers(player)) {
+			if (shown.stream().noneMatch(c -> c.otherId().equals(online.getUniqueId()))) {
+				people.add(online);
+			}
+		}
+		int pages = Math.max(1, (people.size() + PEOPLE_PER_PAGE - 1) / PEOPLE_PER_PAGE);
+		int page = Math.clamp(peoplePage, 0, pages - 1);
 
 		List<ActionButton> buttons = new ArrayList<>();
-		for (Conversation conversation : conversations.subList(0, Math.min(MAX_CONVERSATION_BUTTONS, conversations.size()))) {
+		for (Conversation conversation : shown) {
 			boolean online = Bukkit.getPlayer(conversation.otherId()) != null;
 			Component label = conversation.unread() > 0
 				? m.get(player, "list.unread", Messages.text("player", conversation.otherName()), Messages.text("count", String.valueOf(conversation.unread())))
@@ -60,6 +77,29 @@ public final class PlatformUi implements MessageUi {
 				.tooltip(m.get(player, online ? "list.online-tooltip" : "list.offline-tooltip"))
 				.width(150)
 				.action(callback((response, p) -> plugin.ui().openConversation(p, conversation)))
+				.build());
+		}
+		for (Player person : people.subList(page * PEOPLE_PER_PAGE, Math.min(people.size(), (page + 1) * PEOPLE_PER_PAGE))) {
+			String personName = person.getName();
+			buttons.add(ActionButton.builder(m.get(player, "list.person", Messages.text("player", personName)))
+				.tooltip(m.get(player, "list.person-tooltip", Messages.text("player", personName)))
+				.width(150)
+				.action(callback((response, p) -> {
+					if (!plugin.openConversation(p, personName)) {
+						p.sendMessage(plugin.messages().get(p, "error.offline", Messages.text("player", personName)));
+						openList(p, page);
+					}
+				}))
+				.build());
+		}
+		if (pages > 1) {
+			buttons.add(ActionButton.builder(Component.text(m.raw(player, "list.previous")))
+				.width(150)
+				.action(callback((response, p) -> openList(p, page == 0 ? pages - 1 : page - 1)))
+				.build());
+			buttons.add(ActionButton.builder(Component.text(m.raw(player, "list.next")))
+				.width(150)
+				.action(callback((response, p) -> openList(p, (page + 1) % pages)))
 				.build());
 		}
 		buttons.add(ActionButton.builder(Component.text(m.raw(player, "list.open")))
@@ -71,7 +111,7 @@ public final class PlatformUi implements MessageUi {
 					if (name != null && !name.isBlank()) {
 						p.sendMessage(plugin.messages().get(p, "error.offline", Messages.text("player", name.strip())));
 					}
-					openList(p);
+					openList(p, page);
 				}
 			}))
 			.build());
@@ -82,7 +122,7 @@ public final class PlatformUi implements MessageUi {
 				String current = settings.language(p) == null ? "auto" : settings.language(p);
 				int next = (PlayerSettings.LANGUAGES.indexOf(current) + 1) % PlayerSettings.LANGUAGES.size();
 				settings.setLanguage(p, PlayerSettings.LANGUAGES.get(next));
-				openList(p);
+				openList(p, page);
 			}))
 			.build());
 		boolean alerts = plugin.settings().alerts(player);
@@ -90,12 +130,18 @@ public final class PlatformUi implements MessageUi {
 			.width(150)
 			.action(callback((response, p) -> {
 				plugin.settings().setAlerts(p, !plugin.settings().alerts(p));
-				openList(p);
+				openList(p, page);
 			}))
 			.build());
 
-		List<DialogBody> body = List.of(DialogBody.plainMessage(
-			m.get(player, conversations.isEmpty() ? "list.empty" : "list.intro"), 300));
+		List<DialogBody> body = new ArrayList<>();
+		body.add(DialogBody.plainMessage(m.get(player, conversations.isEmpty() ? "list.empty" : "list.intro"), 300));
+		body.add(DialogBody.plainMessage(people.isEmpty()
+			? m.get(player, "list.people-none")
+			: m.get(player, pages > 1 ? "list.people-pages" : "list.people",
+				Messages.text("count", String.valueOf(people.size())),
+				Messages.text("page", String.valueOf(page + 1)),
+				Messages.text("pages", String.valueOf(pages))), 300));
 		List<DialogInput> inputs = List.of(DialogInput.text("new", Component.text(m.raw(player, "list.new-label")))
 			.width(300)
 			.maxLength(17)
@@ -121,6 +167,9 @@ public final class PlatformUi implements MessageUi {
 
 		List<DialogBody> body = new ArrayList<>();
 		body.add(DialogBody.plainMessage(m.get(player, online ? "conversation.status.online" : "conversation.status.offline"), 300));
+		if (!online) {
+			body.add(DialogBody.plainMessage(m.get(player, "conversation.blocked-offline", Messages.text("player", name)), 300));
+		}
 		List<Conversation.Message> messages = conversation.messages();
 		if (messages.isEmpty()) {
 			body.add(DialogBody.plainMessage(m.get(player, "conversation.empty", Messages.text("player", name)), 300));
@@ -130,7 +179,8 @@ public final class PlatformUi implements MessageUi {
 				body.add(DialogBody.plainMessage(m.get(player, "conversation.older", Messages.text("count", String.valueOf(from))), 300));
 			}
 			for (Conversation.Message message : messages.subList(from, messages.size())) {
-				body.add(DialogBody.plainMessage(m.get(player, message.outgoing() ? "line.outgoing" : "line.incoming",
+				String key = message.failed() ? "line.outgoing-failed" : message.outgoing() ? "line.outgoing" : "line.incoming";
+				body.add(DialogBody.plainMessage(m.get(player, key,
 					Messages.text("time", time(message.timestamp())),
 					Messages.text("player", name),
 					Messages.text("message", message.text())), 300));

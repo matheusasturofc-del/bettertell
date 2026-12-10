@@ -3,6 +3,8 @@ package io.github.bettertell;
 import io.github.bettertell.chat.Conversation;
 import io.github.bettertell.chat.ConversationManager;
 import io.github.bettertell.chat.Whisper;
+import io.github.bettertell.chat.WhisperDetector;
+import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,6 +44,28 @@ public final class BetterTellCore {
 
 	public static void onJoin(String serverKey) {
 		ConversationManager.get().setServer(serverKey);
+	}
+
+	/**
+	 * A system message. Either a whisper (plugin servers send them this way), or the server refusing a
+	 * message we just sent from the window: that one gets marked as not delivered. Returns whether the
+	 * message should still show in the normal chat.
+	 */
+	public static boolean handleGame(Component message) {
+		Optional<Whisper> whisper = WhisperDetector.fromGame(message);
+		if (whisper.isEmpty() && WhisperDetector.isDeliveryFailure(message)) {
+			String reason = message.getString().strip();
+			int newline = reason.indexOf('\n');
+			if (newline > 0) {
+				reason = reason.substring(0, newline);
+			}
+			if (reason.length() > 150) {
+				reason = reason.substring(0, 150) + "…";
+			}
+			ConversationManager.get().refuseLatestPending(reason);
+			return true;
+		}
+		return handle(whisper);
 	}
 
 	/** Records a detected whisper. Returns whether the message should still show in the normal chat. */

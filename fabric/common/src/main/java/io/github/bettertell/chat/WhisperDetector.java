@@ -57,6 +57,34 @@ public final class WhisperDetector {
 		return WhisperParser.parse(message.getString(), Platform.get().ownName());
 	}
 
+	/** Whether a system message is the server refusing a private message (offline, blocked, muted...). */
+	public static boolean isDeliveryFailure(Component message) {
+		return hasVanillaFailureKey(message, 0) || DeliveryFailure.matchesText(message.getString());
+	}
+
+	private static boolean hasVanillaFailureKey(Component component, int depth) {
+		if (depth > 4) {
+			return false;
+		}
+		if (component.getContents() instanceof TranslatableContents translatable) {
+			String key = translatable.getKey();
+			if (DeliveryFailure.VANILLA_KEYS.contains(key) || key.startsWith("chat.disabled.")) {
+				return true;
+			}
+			for (Object arg : translatable.getArgs()) {
+				if (arg instanceof Component child && hasVanillaFailureKey(child, depth + 1)) {
+					return true;
+				}
+			}
+		}
+		for (Component sibling : component.getSiblings()) {
+			if (hasVanillaFailureKey(sibling, depth + 1)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static String content(Component message, PlayerChatMessage signed) {
 		if (signed != null) {
 			return signed.decoratedContent().getString();

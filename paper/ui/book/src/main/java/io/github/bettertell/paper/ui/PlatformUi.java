@@ -69,6 +69,33 @@ public final class PlatformUi implements MessageUi {
 			.append(m.get(player, conversations.isEmpty() ? "list.empty" : "book.new-hint").colorIfAbsent(NamedTextColor.DARK_GRAY));
 		pages.add(page.build());
 
+		// Players on the server that have no conversation yet: click one to start
+		List<Player> people = new ArrayList<>();
+		for (Player online : MessageUi.onlinePlayers(player)) {
+			if (conversations.stream().noneMatch(c -> c.otherId().equals(online.getUniqueId()))) {
+				people.add(online);
+			}
+		}
+		page = Component.text().append(m.get(player, "book.people-header"));
+		if (people.isEmpty()) {
+			page.append(Component.newline()).append(Component.newline())
+				.append(m.get(player, "list.people-none").colorIfAbsent(NamedTextColor.DARK_GRAY));
+		}
+		onPage = 0;
+		for (Player person : people) {
+			if (onPage == CONVERSATIONS_PER_PAGE) {
+				pages.add(page.build());
+				page = Component.text().append(m.get(player, "book.people-header"));
+				onPage = 0;
+			}
+			page.append(Component.newline()).append(Component.text("+ ", NamedTextColor.DARK_GREEN)
+				.append(Component.text(person.getName(), NamedTextColor.BLACK))
+				.clickEvent(ClickEvent.runCommand("/bettertell " + person.getName()))
+				.hoverEvent(HoverEvent.showText(m.get(player, "list.person-tooltip", Messages.text("player", person.getName())))));
+			onPage++;
+		}
+		pages.add(page.build());
+
 		player.openBook(Book.book(Component.text(m.raw(player, "title")), Component.text("BetterTell"), pages));
 	}
 
@@ -84,6 +111,7 @@ public final class PlatformUi implements MessageUi {
 			.append(Component.newline())
 			.append(m.get(player, online ? "conversation.status.online" : "conversation.status.offline"))
 			.append(Component.newline())
+			.append(online ? Component.empty() : m.get(player, "book.blocked-offline").append(Component.newline()))
 			.append(m.get(player, "book.reply")
 				.clickEvent(ClickEvent.suggestCommand("/" + plugin.getConfig().getString("send-command", "tell") + " " + name + " "))
 				.hoverEvent(HoverEvent.showText(m.get(player, "book.reply-hover", Messages.text("player", name)))))
@@ -93,7 +121,7 @@ public final class PlatformUi implements MessageUi {
 			.append(m.get(player, "book.back").clickEvent(ClickEvent.runCommand("/bettertell")))
 			.append(Component.newline())
 			.build();
-		int headerLines = 5;
+		int headerLines = online ? 5 : 7;
 
 		List<Conversation.Message> messages = conversation.messages();
 		List<Component> pages = new ArrayList<>();
@@ -108,7 +136,8 @@ public final class PlatformUi implements MessageUi {
 			int room = PAGE_LINES - headerLines;
 			for (int i = messages.size() - 1; i >= 0; i--) {
 				Conversation.Message message = messages.get(i);
-				Component line = m.get(player, message.outgoing() ? "book.line.outgoing" : "book.line.incoming",
+				String key = message.failed() ? "book.line.outgoing-failed" : message.outgoing() ? "book.line.outgoing" : "book.line.incoming";
+				Component line = m.get(player, key,
 					Messages.text("time", time(message.timestamp())),
 					Messages.text("player", name),
 					Messages.text("message", message.text()));

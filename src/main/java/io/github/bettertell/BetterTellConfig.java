@@ -1,0 +1,66 @@
+package io.github.bettertell;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Small JSON config stored in config/bettertell.json. */
+public final class BetterTellConfig {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("bettertell.json");
+
+	/** Command used to send messages ("tell", "msg", "w", "m"...). */
+	public String command = "tell";
+	/** Keep private messages out of the normal chat window. */
+	public boolean hideInChat = false;
+	/** Show a toast when a private message arrives. */
+	public boolean toasts = true;
+	/** Play a sound when a private message arrives. */
+	public boolean sound = true;
+
+	private static BetterTellConfig instance;
+
+	public static BetterTellConfig get() {
+		if (instance == null) {
+			instance = load();
+		}
+		return instance;
+	}
+
+	private static BetterTellConfig load() {
+		if (Files.exists(FILE)) {
+			try (Reader reader = Files.newBufferedReader(FILE)) {
+				BetterTellConfig cfg = GSON.fromJson(reader, BetterTellConfig.class);
+				if (cfg != null) {
+					if (cfg.command == null || cfg.command.isBlank()) {
+						cfg.command = "tell";
+					}
+					cfg.command = cfg.command.trim().replaceFirst("^/", "");
+					return cfg;
+				}
+			} catch (Exception e) {
+				BetterTellClient.LOGGER.warn("Could not read {}, using defaults", FILE, e);
+			}
+		}
+		BetterTellConfig cfg = new BetterTellConfig();
+		cfg.save();
+		return cfg;
+	}
+
+	public void save() {
+		try {
+			Files.createDirectories(FILE.getParent());
+			try (Writer writer = Files.newBufferedWriter(FILE)) {
+				GSON.toJson(this, writer);
+			}
+		} catch (IOException e) {
+			BetterTellClient.LOGGER.warn("Could not save {}", FILE, e);
+		}
+	}
+}

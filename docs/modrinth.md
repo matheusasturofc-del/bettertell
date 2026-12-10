@@ -24,6 +24,10 @@ O Modrinth é em inglês, então o resumo e a descrição em inglês alcançam m
 | **License** | `MIT` |
 | **Links → Source code** | `https://github.com/matheusasturofc-del/bettertell` |
 | **Links → Issue tracker** | `https://github.com/matheusasturofc-del/bettertell/issues` |
+| **Disclosures → Contains AI-generated content** | **Ligado**. O código foi escrito em grande parte com o Claude, então a IA conta como coautora. |
+| **Disclosures → Contains generative AI functionality** | **Desligado**. O mod e o plugin não usam IA quando rodam. |
+
+Se a verificação dos links der erro mesmo com o repositório público, é um bug do Modrinth ([modrinth/code#8310](https://github.com/modrinth/code/issues/8310)): tente de novo mais tarde ou deixe os campos vazios por enquanto. A descrição já tem o link do GitHub.
 
 Se o Modrinth pedir o ambiente por versão, use: versões Fabric → *client-side*; versões Paper → *server-side*.
 

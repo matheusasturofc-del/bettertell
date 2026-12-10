@@ -83,7 +83,7 @@ Crie uma versão para cada `.jar` da pasta `releases/`. Os 34 da versão 1.4.0 (
 | `releases/paper/bettertell-paper-1.4.0+mc1.21.1.jar` | `1.4.0+paper-1.21.1` | BetterTell 1.4.0 (Paper 1.21.1) | Paper, Purpur | 1.21.1 | nenhuma |
 | `releases/paper/bettertell-paper-1.4.0+mc1.21.jar` | `1.4.0+paper-1.21` | BetterTell 1.4.0 (Paper 1.21) | Paper, Purpur | 1.21 | nenhuma |
 
-- **Release channel**: `Release`. Para o Paper 26.1.1 e 26.4, que usam a API ainda em alpha, `Beta` é mais honesto.
+- **Release channel**: `Release`. Para o Paper 26.1.1 e 26.4, que usam a API do Paper ainda em alpha, use `Alpha`.
 - **Dependência Fabric API**: em *Dependencies*, procure "Fabric API", tipo **Required**, sem escolher versão.
 - O Modrinth costuma preencher loader e versão do jogo sozinho ao ler o `.jar`; confira antes de publicar.
 - **Changelog** (pode colar o mesmo em todas):

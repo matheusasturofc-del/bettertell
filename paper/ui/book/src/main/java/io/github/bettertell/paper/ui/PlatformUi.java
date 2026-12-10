@@ -82,8 +82,10 @@ public final class PlatformUi implements MessageUi {
 					.hoverEvent(HoverEvent.showText(m.get(player, "list.person-tooltip", Messages.text("player", online.getName())))));
 			}
 		}
-		addRowPages(pages, m.get(player, "book.people-header"), people,
-			people.isEmpty() ? m.get(player, "list.people-none").colorIfAbsent(NamedTextColor.DARK_GRAY) : null);
+		if (!people.isEmpty() || MessageUi.onlinePlayers(player).isEmpty()) {
+			addRowPages(pages, m.get(player, "book.people-header"), people,
+				people.isEmpty() ? m.get(player, "list.people-none").colorIfAbsent(NamedTextColor.DARK_GRAY) : null);
+		}
 
 		// Settings page: colour and blocked players
 		pages.add(Component.text()

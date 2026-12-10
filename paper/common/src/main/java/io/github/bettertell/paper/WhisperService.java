@@ -124,6 +124,7 @@ public final class WhisperService {
 	void deliverMail(Player to) {
 		List<Mailbox.Mail> mail = plugin.mailbox().take(to.getUniqueId());
 		if (mail.isEmpty()) {
+			plugin.unreadBar().update(to); // unread messages saved from before still show
 			return;
 		}
 		ConversationStore store = plugin.store();

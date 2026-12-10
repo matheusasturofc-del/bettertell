@@ -161,12 +161,15 @@ public final class PlatformUi implements MessageUi {
 
 		List<DialogBody> body = new ArrayList<>();
 		body.add(DialogBody.plainMessage(m.get(player, conversations.isEmpty() ? "list.empty" : "list.intro"), 300));
-		body.add(DialogBody.plainMessage(people.isEmpty()
-			? m.get(player, "list.people-none")
-			: m.get(player, pages > 1 ? "list.people-pages" : "list.people",
-				Messages.text("count", String.valueOf(people.size())),
-				Messages.text("page", String.valueOf(page + 1)),
-				Messages.text("pages", String.valueOf(pages))), 300));
+		// Everyone online may already have a button above: then there is nothing to say here.
+		if (!people.isEmpty() || MessageUi.onlinePlayers(player).isEmpty()) {
+			body.add(DialogBody.plainMessage(people.isEmpty()
+				? m.get(player, "list.people-none")
+				: m.get(player, pages > 1 ? "list.people-pages" : "list.people",
+					Messages.text("count", String.valueOf(people.size())),
+					Messages.text("page", String.valueOf(page + 1)),
+					Messages.text("pages", String.valueOf(pages))), 300));
+		}
 		List<DialogInput> inputs = List.of(
 			DialogInput.text("new", Component.text(m.raw(player, "list.new-label"))).width(300).maxLength(17).build(),
 			DialogInput.text("search", Component.text(m.raw(player, "list.search-label"))).width(300).maxLength(40).build());

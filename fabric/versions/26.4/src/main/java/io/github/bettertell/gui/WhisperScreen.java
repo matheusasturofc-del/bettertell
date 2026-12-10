@@ -1,5 +1,6 @@
 package io.github.bettertell.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -52,10 +53,10 @@ public final class WhisperScreen extends Screen implements WidgetHost {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (view.menuContains(event.x(), event.y())) {
-			return view.mouseClicked(event.x(), event.y(), event.button());
+			return view.mouseClicked(event.x(), event.y(), event.button() == InputConstants.MOUSE_BUTTON_RIGHT);
 		}
 		view.dismissMenu(event.x(), event.y());
-		return super.mouseClicked(event, doubleClick) || view.mouseClicked(event.x(), event.y(), event.button());
+		return super.mouseClicked(event, doubleClick) || view.mouseClicked(event.x(), event.y(), event.button() == InputConstants.MOUSE_BUTTON_RIGHT);
 	}
 
 	@Override

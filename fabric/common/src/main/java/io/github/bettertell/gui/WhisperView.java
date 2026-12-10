@@ -93,6 +93,10 @@ public final class WhisperView {
 	private EditBox search;
 	private Button sendButton;
 	private Button menuButton;
+	private Tooltip menuTooltip;
+	private String lastMatchKey = "";
+	/** The menu button's tooltip is hidden while the menu is open, or it would cover the first item. */
+	private boolean menuTooltipHidden;
 	private Button peopleLeft;
 	private Button peopleRight;
 
@@ -101,6 +105,8 @@ public final class WhisperView {
 	private int listX, listY, listW, listH;
 	private int rightX, rightW, headerY;
 	private int logX, logY, logW, logH;
+	private int themeIconX;
+	private int themeIconY;
 	private int titleMax;
 
 	private double messageScroll;
@@ -220,7 +226,9 @@ public final class WhisperView {
 				host.rebuild();
 			});
 
-		Button themeButton = host.add(Button.builder(Component.literal("◐"), b -> {
+		themeIconX = themeX + 5;
+		themeIconY = top + 11;
+		Button themeButton = host.add(Button.builder(Component.empty(), b -> {
 			config.theme = Theme.next(config.theme);
 			config.save();
 			host.rebuild();
@@ -253,7 +261,9 @@ public final class WhisperView {
 		// Conversation options (pin, mute, block, close)
 		menuButton = host.add(Button.builder(Component.literal("⋯"), b -> menuOpen = !menuOpen)
 			.bounds(rightX + rightW - 20, headerY, 20, 20).build());
-		menuButton.setTooltip(Tooltip.create(Lang.tr("bettertell.menu.tooltip")));
+		menuTooltip = Tooltip.create(Lang.tr("bettertell.menu.tooltip"));
+		menuButton.setTooltip(menuTooltip);
+		menuTooltipHidden = false;
 
 		// Bottom: new conversation and message boxes (drawn by us, the boxes only edit the text)
 		newName = textField(listX, bottom - 20, listW - 24, Lang.tr("bettertell.new.hint"));
@@ -547,7 +557,8 @@ public final class WhisperView {
 	 * A click. The screen calls this first for clicks on the open menu, otherwise only for clicks no widget
 	 * took. Button 0 is the left button, 1 the right one.
 	 */
-	public boolean mouseClicked(double mx, double my, int button) {
+	/** {@code rightClick}: the versions number mouse buttons differently, so each screen says which it was. */
+	public boolean mouseClicked(double mx, double my, boolean rightClick) {
 		if (menuOpen) {
 			if (menuContains(mx, my)) {
 				int index = (int) ((my - headerY - 24) / MENU_ROW);
@@ -563,7 +574,7 @@ public final class WhisperView {
 			}
 		}
 		// Right-click a message to copy it
-		if (button == 1) {
+		if (rightClick) {
 			for (BubbleHit hit : bubbleHits) {
 				if (mx >= hit.x && mx < hit.x + hit.w && my >= hit.y && my < hit.y + hit.h) {
 					Platform.get().copyToClipboard(hit.message.text);
@@ -668,6 +679,10 @@ public final class WhisperView {
 
 	/** Draws everything except the widgets; call before the screen draws its widgets. */
 	public void render(Canvas g, int mouseX, int mouseY) {
+		if (menuButton != null && menuOpen != menuTooltipHidden) {
+			menuTooltipHidden = menuOpen;
+			menuButton.setTooltip(menuOpen ? null : menuTooltip);
+		}
 		drawPanel(g, left, top, panelWidth, panelHeight);
 
 		String titleText = title().getString();
@@ -690,6 +705,10 @@ public final class WhisperView {
 
 	/** Drawn after the widgets, so it covers them: the conversation menu. */
 	public void renderOverlay(Canvas g, int mouseX, int mouseY) {
+		// The theme button's icon: a small window in the current theme's colours.
+		g.fill(themeIconX, themeIconY, themeIconX + 10, themeIconY + 10, 0xFF000000);
+		g.fill(themeIconX + 1, themeIconY + 1, themeIconX + 9, themeIconY + 9, theme.panel());
+		g.fill(themeIconX + 5, themeIconY + 1, themeIconX + 9, themeIconY + 9, theme.log());
 		if (!menuOpen || selected == null) {
 			return;
 		}
@@ -1018,6 +1037,24 @@ public final class WhisperView {
 		}
 
 		maxMessageScroll = Math.max(0, total - innerH);
+		// A new search, or another conversation picked during one: bring the newest match into view.
+		String matchKey = query.isEmpty() ? "" : conversation.playerName() + "\n" + query;
+		if (!matchKey.equals(lastMatchKey)) {
+			lastMatchKey = matchKey;
+			int before = 4;
+			int found = -1;
+			int foundBefore = 0;
+			for (int i = 0; i < messages.size(); i++) {
+				if (!query.isEmpty() && Search.contains(messages.get(i).text, query)) {
+					found = i;
+					foundBefore = before;
+				}
+				before += heights[i];
+			}
+			if (found >= 0) {
+				messageScroll = total - 4 - foundBefore - heights[found] / 2.0 - innerH / 2.0;
+			}
+		}
 		messageScroll = Math.clamp(messageScroll, 0, maxMessageScroll);
 
 		g.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);

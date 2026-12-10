@@ -49,6 +49,10 @@ class WhisperParserTest {
 		in("Steve sussurra para você: oi", "Steve", "oi");
 		out("Você sussurra para Steve: oi", "Steve", "oi");
 		in(".BedrockGuy whispers to you: hi", ".BedrockGuy", "hi");
+		in("Steve te susurra: hola", "Steve", "hola");
+		out("Le susurras a Steve: ¿qué tal?", "Steve", "¿qué tal?");
+		in("[Steve -> yo] hola", "Steve", "hola");
+		out("[yo -> Steve] adiós", "Steve", "adiós");
 	}
 
 	@Test

@@ -23,6 +23,8 @@ public final class BetterTellConfig {
 	public boolean toasts = true;
 	/** Play a sound when a private message arrives. */
 	public boolean sound = true;
+	/** Language of the window: "auto" follows the game, or "en_us", "pt_br", "es_es". */
+	public String language = "auto";
 
 	private static BetterTellConfig instance;
 
@@ -42,6 +44,9 @@ public final class BetterTellConfig {
 						cfg.command = "tell";
 					}
 					cfg.command = cfg.command.trim().replaceFirst("^/", "");
+					if (cfg.language == null || !Lang.CHOICES.contains(cfg.language)) {
+						cfg.language = "auto";
+					}
 					return cfg;
 				}
 			} catch (Exception e) {

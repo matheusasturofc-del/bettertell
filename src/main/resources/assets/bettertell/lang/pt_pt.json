@@ -20,5 +20,7 @@
 	"bettertell.status.offline": "Offline",
 	"bettertell.you": "Você",
 	"bettertell.toast.title": "%s sussurrou",
-	"bettertell.toast.title.many": "%s sussurrou (%s)"
+	"bettertell.toast.title.many": "%s sussurrou (%s)",
+	"bettertell.button.language": "Idioma: %s",
+	"bettertell.language.auto": "Automático (jogo)"
 }

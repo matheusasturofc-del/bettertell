@@ -1,5 +1,6 @@
 package io.github.bettertell.gui;
 
+import io.github.bettertell.Lang;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
@@ -66,8 +67,8 @@ public final class WhisperToast implements Toast {
 		PlayerFaceExtractor.extractRenderState(g, Skins.of(playerName), 8, 8, 16);
 
 		Component title = count > 1
-			? Component.translatable("bettertell.toast.title.many", playerName, count)
-			: Component.translatable("bettertell.toast.title", playerName);
+			? Lang.tr("bettertell.toast.title.many", playerName, count)
+			: Lang.tr("bettertell.toast.title", playerName);
 		g.text(font, title, 30, 7, 0xFFFFFF55, false);
 
 		int maxWidth = width() - 30 - 6;

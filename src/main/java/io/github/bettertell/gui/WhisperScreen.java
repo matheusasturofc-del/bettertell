@@ -2,6 +2,7 @@ package io.github.bettertell.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.bettertell.BetterTellConfig;
+import io.github.bettertell.Lang;
 import io.github.bettertell.chat.ChatMessage;
 import io.github.bettertell.chat.Conversation;
 import io.github.bettertell.chat.ConversationManager;
@@ -9,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -57,6 +59,7 @@ public final class WhisperScreen extends Screen {
 	private static final int TEXT = 0xFFFFFFFF;
 	private static final int TEXT_PENDING = 0xFFAAAAAA;
 
+	private static final Identifier LANGUAGE_ICON = Identifier.withDefaultNamespace("icon/language");
 	private static final Identifier SCROLLER = Identifier.withDefaultNamespace("widget/scroller");
 	private static final Identifier SCROLLER_BACKGROUND = Identifier.withDefaultNamespace("widget/scroller_background");
 
@@ -94,7 +97,7 @@ public final class WhisperScreen extends Screen {
 	}
 
 	public WhisperScreen(String playerName) {
-		super(Component.translatable("bettertell.title"));
+		super(Lang.tr("bettertell.title"));
 		if (playerName != null) {
 			selected = ConversationManager.get().getOrCreate(playerName).playerName();
 		} else if (lastSelected != null && ConversationManager.get().find(lastSelected) != null) {
@@ -142,36 +145,48 @@ public final class WhisperScreen extends Screen {
 			config.save();
 			b.setMessage(toggleLabel("bettertell.button.toasts", config.toasts));
 		}).bounds(left + panelWidth - PAD - 74, top + 6, 74, 20).build());
-		toastButton.setTooltip(Tooltip.create(Component.translatable("bettertell.button.toasts.tooltip")));
+		toastButton.setTooltip(Tooltip.create(Lang.tr("bettertell.button.toasts.tooltip")));
 
 		chatButton = addRenderableWidget(Button.builder(toggleLabel("bettertell.button.chat", !config.hideInChat), b -> {
 			config.hideInChat = !config.hideInChat;
 			config.save();
 			b.setMessage(toggleLabel("bettertell.button.chat", !config.hideInChat));
 		}).bounds(left + panelWidth - PAD - 74 - 4 - 74, top + 6, 74, 20).build());
-		chatButton.setTooltip(Tooltip.create(Component.translatable("bettertell.button.chat.tooltip")));
+		chatButton.setTooltip(Tooltip.create(Lang.tr("bettertell.button.chat.tooltip")));
 
-		clearButton = addRenderableWidget(Button.builder(Component.translatable("bettertell.button.clear"), b -> clearSelected())
+		SpriteIconButton languageButton = addRenderableWidget(SpriteIconButton.builder(
+				Lang.tr("bettertell.button.language", Lang.displayName(config.language)), b -> {
+					config.language = Lang.next(config.language);
+					config.save();
+					rebuildWidgets();
+				}, true)
+			.sprite(LANGUAGE_ICON, 15, 15)
+			.size(20, 20)
+			.build());
+		languageButton.setPosition(left + panelWidth - PAD - 74 - 4 - 74 - 4 - 20, top + 6);
+		languageButton.setTooltip(Tooltip.create(Lang.tr("bettertell.button.language", Lang.displayName(config.language))));
+
+		clearButton = addRenderableWidget(Button.builder(Lang.tr("bettertell.button.clear"), b -> clearSelected())
 			.bounds(rightX + rightW - 50, headerY, 50, 20).build());
-		clearButton.setTooltip(Tooltip.create(Component.translatable("bettertell.button.clear.tooltip")));
+		clearButton.setTooltip(Tooltip.create(Lang.tr("bettertell.button.clear.tooltip")));
 
-		newName = new EditBox(font, listX, bottom - 20, listW - 22, 20, Component.translatable("bettertell.new.hint"));
+		newName = new EditBox(font, listX, bottom - 20, listW - 22, 20, Lang.tr("bettertell.new.hint"));
 		newName.setMaxLength(17);
-		newName.setHint(Component.translatable("bettertell.new.hint"));
+		newName.setHint(Lang.tr("bettertell.new.hint"));
 		newName.setValue(keptName);
-		newName.setTooltip(Tooltip.create(Component.translatable("bettertell.new.tooltip")));
+		newName.setTooltip(Tooltip.create(Lang.tr("bettertell.new.tooltip")));
 		newName.setResponder(s -> tabIndex = -1);
 		addRenderableWidget(newName);
 
 		Button plus = addRenderableWidget(Button.builder(Component.literal("+"), b -> startNewConversation())
 			.bounds(listX + listW - 20, bottom - 20, 20, 20).build());
-		plus.setTooltip(Tooltip.create(Component.translatable("bettertell.new.tooltip")));
+		plus.setTooltip(Tooltip.create(Lang.tr("bettertell.new.tooltip")));
 
-		input = new EditBox(font, rightX, bottom - 20, rightW - 58, 20, Component.translatable("bettertell.input.narration"));
+		input = new EditBox(font, rightX, bottom - 20, rightW - 58, 20, Lang.tr("bettertell.input.narration"));
 		input.setValue(keptInput);
 		addRenderableWidget(input);
 
-		sendButton = addRenderableWidget(Button.builder(Component.translatable("bettertell.button.send"), b -> send())
+		sendButton = addRenderableWidget(Button.builder(Lang.tr("bettertell.button.send"), b -> send())
 			.bounds(rightX + rightW - 54, bottom - 20, 54, 20).build());
 
 		refreshSelection();
@@ -179,7 +194,7 @@ public final class WhisperScreen extends Screen {
 	}
 
 	private static Component toggleLabel(String key, boolean on) {
-		return Component.translatable(key, on ? "✔" : "✘");
+		return Lang.tr(key, on ? "✔" : "✘");
 	}
 
 	private void refreshSelection() {
@@ -191,7 +206,7 @@ public final class WhisperScreen extends Screen {
 		if (has) {
 			int room = 256 - BetterTellConfig.get().command.length() - selected.length() - 2;
 			input.setMaxLength(Math.max(1, room));
-			input.setHint(Component.translatable("bettertell.input.hint", selected));
+			input.setHint(Lang.tr("bettertell.input.hint", selected));
 		} else {
 			input.setHint(Component.empty());
 		}
@@ -359,7 +374,12 @@ public final class WhisperScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		drawPanel(g, left, top, panelWidth, panelHeight);
-		g.text(font, title, left + 8, top + 12, LABEL, false);
+		int titleMax = left + panelWidth - PAD - 74 - 4 - 74 - 4 - 20 - 4 - (left + 8);
+		String titleText = Lang.tr("bettertell.title").getString();
+		if (font.width(titleText) > titleMax) {
+			titleText = font.plainSubstrByWidth(titleText, Math.max(0, titleMax - font.width("…"))) + "…";
+		}
+		g.text(font, titleText, left + 8, top + 12, LABEL, false);
 
 		drawInset(g, listX, listY, listW, listH, SLOT);
 		drawInset(g, logX, logY, logW, logH, LOG_BACKGROUND);
@@ -406,7 +426,7 @@ public final class WhisperScreen extends Screen {
 		listScroll = Mth.clamp(listScroll, 0, maxList);
 
 		if (all.isEmpty()) {
-			List<FormattedCharSequence> lines = font.split(Component.translatable("bettertell.empty.none"), innerW - 8);
+			List<FormattedCharSequence> lines = font.split(Lang.tr("bettertell.empty.none"), innerW - 8);
 			int y = innerY + innerH / 2 - lines.size() * 9 / 2;
 			for (FormattedCharSequence line : lines) {
 				g.centeredText(font, line, innerX + innerW / 2, y, 0xFFE0E0E0);
@@ -462,7 +482,7 @@ public final class WhisperScreen extends Screen {
 
 	private void drawHeader(GuiGraphicsExtractor g) {
 		if (selected == null) {
-			g.text(font, Component.translatable("bettertell.header.none"), rightX + 2, headerY + 6, LABEL, false);
+			g.text(font, Lang.tr("bettertell.header.none"), rightX + 2, headerY + 6, LABEL, false);
 			return;
 		}
 		PlayerFaceExtractor.extractRenderState(g, Skins.of(selected), rightX + 2, headerY + 2, 16);
@@ -470,7 +490,7 @@ public final class WhisperScreen extends Screen {
 		String shown = font.width(selected) > maxName ? font.plainSubstrByWidth(selected, maxName - font.width("…")) + "…" : selected;
 		g.text(font, shown, rightX + 22, headerY + 1, LABEL, false);
 		boolean online = Skins.online(selected) != null;
-		Component status = Component.translatable(online ? "bettertell.status.online" : "bettertell.status.offline");
+		Component status = Lang.tr(online ? "bettertell.status.online" : "bettertell.status.offline");
 		g.text(font, status, rightX + 22, headerY + 11, online ? 0xFF00AA00 : 0xFF6F6F6F, false);
 	}
 
@@ -484,13 +504,13 @@ public final class WhisperScreen extends Screen {
 		Conversation conversation = conversation();
 		if (conversation == null) {
 			maxMessageScroll = 0;
-			drawCentered(g, Component.translatable("bettertell.empty.select"), centerX, innerY + innerH / 2, innerW - 16);
+			drawCentered(g, Lang.tr("bettertell.empty.select"), centerX, innerY + innerH / 2, innerW - 16);
 			return;
 		}
 		List<ChatMessage> messages = conversation.messages();
 		if (messages.isEmpty()) {
 			maxMessageScroll = 0;
-			drawCentered(g, Component.translatable("bettertell.empty.messages", conversation.playerName()), centerX, innerY + innerH / 2, innerW - 16);
+			drawCentered(g, Lang.tr("bettertell.empty.messages", conversation.playerName()), centerX, innerY + innerH / 2, innerW - 16);
 			return;
 		}
 
@@ -555,7 +575,7 @@ public final class WhisperScreen extends Screen {
 
 		if (header) {
 			Component name = message.outgoing
-				? Component.translatable("bettertell.you")
+				? Lang.tr("bettertell.you")
 				: Component.literal(conversation.playerName());
 			String time = formatTime(message.timestamp);
 			int nameColor = message.outgoing ? NAME_OUT : NAME_IN;

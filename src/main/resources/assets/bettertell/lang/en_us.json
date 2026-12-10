@@ -20,5 +20,7 @@
 	"bettertell.status.offline": "Offline",
 	"bettertell.you": "You",
 	"bettertell.toast.title": "%s whispers",
-	"bettertell.toast.title.many": "%s whispers (%s)"
+	"bettertell.toast.title.many": "%s whispers (%s)",
+	"bettertell.button.language": "Language: %s",
+	"bettertell.language.auto": "Automatic (game)"
 }

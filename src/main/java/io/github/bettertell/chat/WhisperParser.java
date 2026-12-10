@@ -16,7 +16,7 @@ public final class WhisperParser {
 	}
 
 	/** Words servers use for "me" on either side of an arrow. */
-	private static final Set<String> SELF_WORDS = Set.of("me", "you", "eu", "mim", "você", "voce", "tu", "yo", "mí", "moi", "ich", "mir");
+	private static final Set<String> SELF_WORDS = Set.of("me", "you", "eu", "mim", "você", "voce", "tu", "tú", "ti", "yo", "mí", "moi", "ich", "mir");
 
 	private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9A-FK-ORX]");
 	private static final Pattern VALID_NAME = Pattern.compile("^[.*]?[A-Za-z0-9_]{1,16}$");
@@ -39,11 +39,11 @@ public final class WhisperParser {
 	/** To Receiver: message / Para Receiver: message */
 	private static final Pattern TO = Pattern.compile(
 		"^(?i:to|para|an)\\s+(?<name>[^:]{1,48}?)\\s*[:»>]\\s*(?<msg>.+)$");
-	/** Vanilla English and Portuguese wording, in case a server re-sends them as plain text. */
+	/** Vanilla English, Portuguese and Spanish wording, in case a server re-sends them as plain text. */
 	private static final Pattern WHISPERS_TO_YOU = Pattern.compile(
-		"^(?<name>.{1,48}?) (?i:whispers(?: to you)?|sussurra(?: para (?:você|voce|ti))?|te sussurra)\\s*:\\s*(?<msg>.+)$");
+		"^(?<name>.{1,48}?) (?i:whispers(?: to you)?|sussurra(?: para (?:você|voce|ti))?|te sussurra|te susurra|susurra)\\s*:\\s*(?<msg>.+)$");
 	private static final Pattern YOU_WHISPER = Pattern.compile(
-		"^(?i:you whisper to|você sussurra para|voce sussurra para|tu sussurras a|sussurraste a) (?<name>.{1,48}?)\\s*:\\s*(?<msg>.+)$");
+		"^(?i:you whisper to|você sussurra para|voce sussurra para|tu sussurras a|sussurraste a|le susurras a|susurras a) (?<name>.{1,48}?)\\s*:\\s*(?<msg>.+)$");
 
 	public static Optional<Whisper> parse(String raw, String ownName) {
 		if (raw == null) {
